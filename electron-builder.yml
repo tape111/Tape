@@ -1,0 +1,18 @@
+appId: tape.desktop
+productName: Tape
+executableName: Tape
+directories:
+  output: dist-release/installer
+toolsets:
+  nsis: '1.2.1'
+win:
+  target: nsis
+  icon: assets/tape.ico
+  artifactName: Tape-${version}-win-${arch}-setup.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: false

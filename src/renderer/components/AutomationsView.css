@@ -1,0 +1,104 @@
+.hub-stage:has(> .hub-view.auto-view) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.hub-stage > .hub-view.auto-view {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  max-width: 900px;
+  padding: 16px clamp(12px, 3vw, 24px) 24px;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.66;
+  overflow-wrap: anywhere;
+}
+
+.hub-view.auto-view > * {
+  flex: 0 0 auto;
+}
+
+.auto-view h1,
+.auto-view h2,
+.auto-view p {
+  margin: 0;
+}
+
+.auto-view h1 { font-size: 20px; }
+.auto-view h2 { font-size: 15px; }
+
+.auto-view .auto-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.auto-view .auto-header { justify-content: space-between; }
+.auto-view .auto-meta { color: var(--text-secondary); }
+.auto-view .auto-meta svg { vertical-align: middle; }
+.auto-view .auto-error { color: var(--danger); }
+.auto-view .auto-feedback { padding-block: 4px; }
+.auto-view summary { cursor: pointer; }
+.auto-view .auto-templates { margin-top: 8px; }
+
+.auto-view .hub-form-panel,
+.auto-view .auto-plan {
+  overflow: visible;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.auto-view .auto-plan {
+  display: grid;
+  gap: 8px;
+}
+
+.auto-view .auto-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.auto-view .auto-fields-group,
+.auto-view .auto-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.auto-view .auto-wide { grid-column: 1 / -1; }
+
+.auto-view .auto-repeat { gap: 10px; }
+.auto-view .auto-repeat input { box-sizing: border-box; }
+.auto-view .auto-repeat button[aria-disabled="true"] { cursor: default; }
+.auto-view .auto-save { justify-content: flex-end; margin-top: 12px; }
+
+.auto-view .hub-input,
+.auto-view .hub-textarea,
+.auto-view .hub-select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  font-size: inherit;
+}
+
+.auto-view .auto-recent { flex: 1 1 180px; }
+.auto-view .hub-btn[aria-pressed="true"] { border-color: var(--border-subtle); background: var(--bg-elevated); }
+
+.auto-view :focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 2px;
+}

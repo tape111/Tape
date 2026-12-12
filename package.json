@@ -1,0 +1,54 @@
+{
+  "name": "agent-hub",
+  "version": "1.0.0",
+  "private": true,
+  "author": "tape111",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "https://github.com/tape111/Tape.git" },
+  "bugs": "https://github.com/tape111/Tape/issues",
+  "description": "Tape desktop workspace for Antigravity, Codex, DeepSeek Harness, OpenCode, and Claude",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "build:electron": "node scripts/build-electron.mjs",
+    "build:renderer": "vite build --configLoader runner",
+    "build": "npm run build:electron && npm run build:renderer",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run build && npm run test:all",
+    "package:windows": "npm run build && node scripts/package-windows.mjs",
+    "test": "node scripts/run-tests.mjs",
+    "test:all": "node scripts/run-tests.mjs --skip-build",
+    "test:core": "node scripts/build-electron.mjs && node --test test/core.test.mjs",
+    "test:takeover": "node scripts/test-takeover-isolated.mjs",
+    "docs:build": "node scripts/build-pages.mjs",
+    "docs:preview": "npm run docs:build && vite preview . --outDir dist-pages --host 127.0.0.1 --port 4182 --strictPort",
+    "start": "npm run build && node scripts/launch-electron.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "lucide-react": "^0.511.0",
+    "node-pty": "1.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "electron": "45.7.0",
+    "esbuild": "^0.25.4",
+    "esbuild-wasm": "0.25.12",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
+  }
+}

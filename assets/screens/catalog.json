@@ -1,0 +1,56 @@
+[
+  {
+    "file": "chat-zh.webp",
+    "sha256": "dd7da4dbe62d6b94b56075cdfc67809732cf5ec1b3df40c41d12ef245b29d354",
+    "width": 3198,
+    "height": 2000
+  },
+  {
+    "file": "lead-zh.webp",
+    "sha256": "279c0d850c24363d94ecaa68a864fc893d392c2d3068d92fe07fe40798f7175a",
+    "width": 3198,
+    "height": 2000,
+    "tracks": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "running",
+      "queued"
+    ],
+    "columns": 3
+  },
+  {
+    "file": "meeting-zh.webp",
+    "sha256": "673ddf1be4ed2a51014f18aeaf77ed3c52e538debebe206149d55ac7d8bd75f8",
+    "width": 3198,
+    "height": 2000
+  },
+  {
+    "file": "chat-en.webp",
+    "sha256": "a9198d5832434f5516640682757956286f6c7ba2f8c2f4eb01ab5002e8e17974",
+    "width": 3198,
+    "height": 2000
+  },
+  {
+    "file": "lead-en.webp",
+    "sha256": "0b0db36c888b99658692cb68862a97e887858182d0abb22a39f1ad41ae654f83",
+    "width": 3198,
+    "height": 2000,
+    "tracks": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "running",
+      "queued"
+    ],
+    "columns": 3
+  },
+  {
+    "file": "meeting-en.webp",
+    "sha256": "1c766ae308b1fed554d005f692159a0fccc039621325bbaafaf0e092a3efa791",
+    "width": 3198,
+    "height": 2000
+  }
+]

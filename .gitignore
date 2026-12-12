@@ -1,0 +1,23 @@
+node_modules/
+dist-electron/
+dist-renderer/
+dist-pages/
+dist-release/
+data/
+*.log
+.DS_Store
+# Local Tape runtime, private reports, QA and Windows shortcuts
+/.tape/
+/reports/
+/approval-probe.md
+/tape-permission-probe-*.txt
+/tape-approval-test*.txt
+/*.lnk
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+*.dmp

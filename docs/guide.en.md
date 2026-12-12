@@ -1,0 +1,205 @@
+# Tape user guide
+
+Tape 1.0.0 for Windows x64. Start with one engine and a read-only task in a test project.
+
+## First launch
+
+1. Run `Tape-1.0.0-win-x64-setup.exe` and open the desktop shortcut. For a portable build, extract the whole ZIP and run `Tape.exe`.
+2. Choose the root of a test project without sensitive data. Confirm the workspace name in the header.
+3. Detect local engines, enable one installed client and connect it as described below. Skip importing history for now.
+4. Choose **Chat** and a model, keep **Ask when needed** and send this request.
+
+> Read this project and locate its entry point and verification command. Include paths and evidence. Do not run commands yet.
+
+Check the files against the answer before asking for an edit. If your project or sign-in changes after restarting, check the Windows account and data directory. Reopen setup under **Settings → Appearance & notifications → Setup guide**.
+
+Quit Tape from the system tray before uninstalling. In **Windows Settings → Apps → Installed apps**, select Tape and uninstall it, or use `Uninstall Tape.exe` in the install folder. For the portable edition, remove the extracted folder after quitting. The default profile in `%APPDATA%\Tape` and separate project workspaces remain on disk. See `UNINSTALL.txt` in the app folder.
+
+## Connect an engine
+
+Open **Settings → Engines & accounts**. Detect the executable and choose **Sign in to Tape**. Follow the client’s browser or terminal prompts. If Antigravity shows a code, paste it in the Tape authorization window. Connect a provider for OpenCode. Look for **Sign-in confirmed** or **Provider connected**, then send a real request to verify access.
+
+| Engine | How to connect | What to check |
+| --- | --- | --- |
+| Antigravity | Detect `agy.exe` and sign in through Tape | Tape sign-in requires Antigravity CLI 1.5.16 or a later 1.x release. |
+| Codex | Detect the CLI and sign in through Tape | The Windows command executor has a separate check in Settings. |
+| DeepSeek Harness | Detect the desktop app and its bundled CLI, then sign in through Tape's dedicated web profile | Check both executable paths and the account. |
+| OpenCode | Enable the engine, use OpenCode 2.4 or later in the 2.x series, and connect a model provider through Tape's CLI | An installed desktop app and a working ACP connection confirm interface availability. Check that the selected provider and model are connected. |
+| Claude Agent · Verification pending | Enable Claude Code 2.1.286 or later in the 2.x series and set `ANTHROPIC_API_KEY` | End-to-end inference, approval, and history import against a real account are pending. |
+
+The engine picker shows enabled engines along with choices already in use by the current conversation. Models, reasoning options, quotas, and availability depend on the engine and account.
+
+For OpenCode providers configured through environment variables, add the allowed credential variable names under **Engines & accounts → OpenCode → Path settings**. For example, enter `OPENAI_API_KEY`. You can leave the field blank when using the separate Tape sign-in.
+
+Tape uses separate engine profiles. Your browser may remember an account. If sign-in appears incomplete, confirm you authorized the active profile and refresh detection. Keep codes, tokens and keys out of chats.
+
+## Import selected chats
+
+Start with a single chat. Discovery lists candidates. Confirming the import copies the selected history.
+
+1. Open **Settings → Engines & accounts → Find existing chats**.
+2. Search by title or workspace, filter by client, and include archived chats when needed. Select all visible matches, or pick chats individually, then preview the destination. Use the current workspace or each chat’s original workspace.
+3. Confirm the destinations and choose **Import selected**. OpenCode import includes committed history from an active database. Tape asks you to retry if it cannot obtain a consistent copy while writes are in progress.
+
+**Check the selected total.** Changing the query preserves existing selections, even outside the current results. Use **Clear selection** to reset all picks before a new search. Multiple chats require a second confirmation. Check the workspace, title and last message after import.
+
+## Models and quotas
+
+Tape checks enabled engines on startup, every five minutes while visible, on return after a minute, and when a quota window expires. Use the refresh icon beside Quotas for an immediate check. Select an engine row for the source, last sample time, remaining percentages and reset times.
+
+Search by name or ID in the model menu, for example `astra6.3`. Antigravity groups reasoning levels under one model. Check the source beside the count. A cached or built-in list may omit recent models. On Windows, automatic Codex discovery compares the installed Store app's CLI with the managed local CLI. To pin a version, turn discovery off and choose its executable. Tape keeps its own conversation history.
+
+- Codex and Antigravity use client data first. The sidebar shows the lowest remaining percentage in the Codex or Gemini group. Expand the row to see other groups. The 5h and 7d labels identify five-hour and weekly windows. Stale samples are estimates only. Expired samples disappear until refreshed.
+- DeepSeek uses an API key for model and balance queries. Without a key, Tape falls back to local history and built-in model options. Local usage and cache hits reflect activity in Tape.
+- OpenCode reads its local model catalog. Claude can fetch its model list with a standard API key. Check balances in your provider account. Listed models may be unavailable to your account.
+- In Settings → Engines & accounts, check the installed version. Supported standalone CLIs can run their own updater manually or once daily while Tape is idle. Automatic updates are off by default. Enabling them or running a manual update requires confirmation and can affect other apps using the CLI. Update bundled and custom installations through the original installer.
+
+## Chat · Trace a bug
+
+For a settings migration, trace startup first. Next, supply a legacy example, define the files the agent can edit and request a test. Check the file list and test results before proceeding.
+
+- Use the workspace picker to switch projects. Use the sidebar to find a conversation, and `Ctrl+F` to search within the current conversation, including older messages and subtasks.
+- Use `+` to attach files or folders, or paste an image. Add a sentence explaining the parts of the attachment you want the agent to read. A selected diff can also be added from the Git changes panel.
+- **Queue** sends the follow-up after the current task succeeds. **Guide this turn** sends new guidance to an active track that supports it. When the active track has no live guidance option, Tape can offer **Stop and continue**.
+- Export the current transcript as Markdown from the conversation menu. To explore an alternative from an earlier point, duplicate the conversation or edit and resend an earlier user message.
+
+## Meeting · Decide
+
+Choose participants and their models in Meeting settings. Ask a concrete question, such as whether to migrate on startup or on first save. Ask the host to record evidence, risks and assumptions.
+
+Meeting participants and review tracks operate read-only. Hand an agreed conclusion to Lead to implement it. Historical Council conversations remain available under the same workspace.
+
+- Use **Relay** to check evidence and trade-offs in order. Set 1–4 rounds. The host opens and the other members follow the order in Meeting setup. A multi-round discussion can end early when every member passes. Mention a member with `@` for a targeted follow-up.
+- Use **Independent** to collect separate answers, one per participant. Use **Free discussion** when members should be able to call on one another. Its limit counts individual turns.
+- Continue the discussion, write minutes for the current topic, or send the minutes and later replies to a Lead draft. Use **New topic** to keep separate discussions in the same conversation.
+
+Review scope and acceptance criteria in the Lead draft before sending.
+
+## Lead · Delegate
+
+1. Choose a lead, rounds and delegation limit. To allow six workers, set a limit of at least six. The lead decides the actual breakdown.
+2. Choose worker models and reasoning. Use the same model as the lead or a different reviewer. Assign each file to one writer.
+3. Specify dependencies. Build after the reader and tests are ready. Assign edits to a scoped task. Review tracks are read-only.
+4. Compare the lead’s conclusion with worker receipts. Wait for the build to finish before accepting the result.
+
+**Reading task results**　Reported means the worker supplied an answer. Blocked and Partial mean an objective was missed, so dependent tasks are skipped. Open the track to check tool receipts, including empty listings, missing files and successful retries.
+
+Queued tracks show capacity in use. Change **Maximum concurrency** under the engine’s **Runtime and client paths** settings. New profiles and reset settings allow up to four simultaneous tasks per engine. Each engine has its own limit. Upgrades preserve saved limits.
+
+Use **Track grid** to follow several workers together. The main track remains separate, and each worker card shows its engine, model, and status. A wide workbench arranges six workers in two rows of three. Select a card to focus on its output and return to the grid when finished.
+
+## Tracks and retries
+
+Open **View tracks** on a delegated turn or **Run tracks** on the composer strip. The main track reports the lead's progress. Each worker track has its own engine, status, and output. A worker waiting on dependencies or a concurrency slot may remain queued.
+
+| Status | What to look for |
+| --- | --- |
+| Working or Queued | The track has started, or it is waiting for a slot or dependency. |
+| Needs approval | Open the request and inspect its command, file changes, or requested access. Independent tracks can continue. |
+| Done or New result | Open the conversation and review its output, artifacts, and receipts. |
+| Failed, Rate limited, or Stopped | Inspect the track and the final tool output before retrying. |
+
+OpenCode uses a cyan scanning line, and Claude Agent uses a warm orange pulse. Icons and status labels remain visible with the system's reduced-motion preference enabled.
+
+Choose **Retry** after a failure to continue in the current chat and retain the failure record. Subtask and meeting retries also stay in their current chat. Use **New chat** or **Duplicate** when you want a separate chat.
+
+Choose an AI review engine and model for each task from the composer’s permissions menu. To retry one track with a different engine, choose **Configure and retry this task** on that track.
+
+Under **Lead → Subagents**, choose each engine’s model and reasoning effort where supported. A task keeps the selection it had when you sent or queued it.
+
+- **Remember for chat** is on by default. Changes survive switching the main model, switching chats and restarting Tape. New chats start with each engine’s defaults.
+- **This task only** starts with your saved choices. Sending or queuing the task restores the saved settings. Switching back before sending discards temporary changes.
+- **Reset to defaults** clears all subagent overrides in the selected scope. In **This task only**, it applies engine defaults to just that task.
+
+**Example**　The build starts after implementation and reports a missing package. Inspect its working directory and the missing dependency. Check network and write permissions before installing anything. Retry the build and check whether the dependent review ran.
+
+## Permissions and approvals
+
+**Ask when needed** is the default. Routine workspace edits and recognized local builds and checks can run directly. You review actions outside those bounds. **Review for me** lets AI review eligible proposals and routes higher-risk or unavailable reviews to you. **Full access** lets Tape use your current OS account's file, terminal, and network permissions. You can grant it in Chat or Lead by saying “I approve all your actions. Please continue.” This releases pending requests in the current chat and lasts while Tape is running. You can switch back to Ask when needed at any time.
+
+- **File proposals.** Inspect the diff and choose the files to approve. Use the worktree diff and the receipt to verify the applied changes.
+- **Commands.** Check the full command, working directory, shell, write scopes, and network setting. Installing dependencies and building can require different permissions.
+- **Remembering approvals.** Eligible requests offer scoped reuse for matching files or commands. Changed operations or scopes require review. Native tools, elevated requests, and high-risk requests can require individual approval.
+- **Receipts.** An approval gives permission to try the operation. Read the receipt on the originating message for execution status, the exit code, and affected files.
+
+Use **Settings → Permissions & approvals** to inspect the approval history and remove workspace rules.
+
+Requests from background chats are counted beside the owning chat in the sidebar. Switch to that chat to open its approval card. Engines with in-turn receipts can continue verification or recovery after execution. Older conversations can show recorded results when no follow-up was recorded.
+
+For a nonzero exit, ask the model to identify the failing stage, fix it and rerun the original check. Read back files already created. If a receipt is missing, verify the state before repeating any action with side effects.
+
+## Results and diffs
+
+Recognized images and websites appear as result cards. Open images in a larger viewer, and open a website card as a local preview or live URL. Expand **Edited files** to inspect source changes. Commands and outputs remain available in the action log or execution receipt.
+
+In the Git changes panel, choose **All**, **Staged**, or **Unstaged**. All shows the net change against the last commit. If staged and unstaged changes cancel each other out, check the individual views. Read old and new line numbers, jump between hunks, copy a diff, or attach it to a draft. Reverting a file discards both its staged and unstaged changes.
+
+## Developer tools
+
+Open **Developer tools** in the chat title bar or press Ctrl and the backtick key. Each chat has a separate terminal, local preview and run history. Chats in the same directory share files.
+
+- **Runs** shows commands, exit codes, decisions and the original reply. Account checks do not run inference. Credentials and listed models do not guarantee availability. After a direct or lead task fails, review the checkpoint and choose an engine and model. Resuming calls the model in this chat with fresh on-request approvals. Check external effects separately.
+- **Git** works at a repository root. Create a branch, stage files and commit. In Git changes, click a line number to add a comment to the draft. Select a hunk with the arrows to stage, unstage or discard it. Discard modifies the file. For mixed changes, select the staged or unstaged view first.
+- **Isolated worktrees** start a new chat and branch at HEAD. Preview the merge in the original chat. Fast-forward the branch or import selected files. Review overlaps manually. Resolve uncommitted and ignored files and detach active schedules before removing a merged tree. The branch is retained.
+- **GitHub** uses your GitHub origin and local Git credentials for pushes. Complete PR creation on GitHub. Public PRs, checks and review comments are fetched on demand.
+- **Terminal** runs PowerShell as your local user. Manual input bypasses agent approvals. The shell continues when you switch tabs until stopped or Tape quits.
+- **Browser** accepts loopback URLs with a port. Start the local server, open its page, check text by CSS selector, click a unique target, review console warnings and errors or copy the screenshot.
+
+## Context and handoff
+
+Tape continues with its own engine threads. An upgrade preserves copied conversations and rebuilds future context from the Tape transcript. When switching engines, relevant turns, pinned decisions, workspace memory, and attachments can carry forward. Compaction saves a concise checkpoint for long chats. Restate critical requirements in the current prompt when switching engines or starting a fresh context.
+
+Use workspace memory for stable project conventions, such as test locations, and pinned context for requirements specific to the conversation. Store credentials and long logs in the project's designated storage.
+
+Use **Settings → Appearance & notifications** for chat text size, compact layout, reduced motion and window shortcuts. Save to retain preferences across restarts.
+
+## Schedules and bots
+
+- **Scheduled tasks.** Choose **Tasks → New schedule**, then enter a workspace, engine, schedule, prompt, and approval policy. Check the first run in its history. The Windows tray option can keep Tape running in the background when the window closes.
+- **Extensions.** Manage Skills, MCP, and Tape plugins from Extensions. The MCP synchronization panel reports the result for Tape's Codex, Antigravity, and DeepSeek Harness profiles. Inspect the command and source before enabling an external service.
+- **Bots.** Set up two-way Telegram control or notifications through Feishu or a webhook. Telegram requires a Bot Token and allowed chat IDs. Test the connection before sending tasks or handling approvals.
+
+**Automations → Run history** keeps 30 attempts. A pending approval keeps the run active. If the workspace or chat disappears, edit the path or choose to start a new results chat.
+
+## Updates and rollback
+
+Open **Settings → Diagnostics & data → Updates & feedback** for Tape itself. Engine client updates and model refresh are separate.
+
+1. Choose **Check for updates**. Without an accessible release you may see an unavailable manifest.
+2. Installed builds offer **Download and verify**. Both a recovery installer for the current version and the new installer must be available. Daily idle checks and downloads are opt-in.
+3. Save work and finish tasks, approvals and terminals before confirming **Install update**. Tape checks the manifest signature and file hash. The local preview installer has no Windows publisher signature.
+4. A verified previous installer enables rollback. This changes the app version only. Back up conversations and projects separately. For portable builds extract to a new folder.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The engine is missing from detection | Check its executable, version, and enable switch. Confirm Tape's sign-in separately from the native client's sign-in. |
+| OpenCode connects but a model is unavailable | Connect the provider in Tape and check the selected model and account access. |
+| An engine hits its limit | Check the model or account quota. Continue with another engine in the same Tape conversation or wait for recovery. |
+| An approved build fails | Open its receipt and read the exit code. Check the working directory, dependencies, write scope, network restrictions, and command executor. |
+| A result card is missing | Review the output path, workspace, and execution status. Cards appear for recognized artifacts. |
+| Native history is missing | Confirm the history is local to the current Windows user and has been written to disk. Refresh the list and inspect diagnostics. |
+| Astra 6.3 missing | Search for `astra6.3`. Check the engine, client version, catalog source and account access, then refresh. |
+| Approval followed by a log only | Expand the receipt. Check the exit code, edited files and last model reply. Ask for analysis in the same chat. |
+| File check blocked | Check the workspace and the track permissions. Try one supported read operation at a time before changing access. |
+
+For a report, export diagnostics under **Diagnostics & data**. Check paths, chats and logs before choosing what to share.
+
+## Shortcuts and backups
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+N` | New chat |
+| `Ctrl+K` | Command palette, including Git diff, chat switching, and export |
+| `Ctrl+F` | Find in the current chat |
+| `Enter` / `Shift+Enter` | Send / new line |
+| `Esc` | Close the current popup, drawer, or search box |
+
+Tape's default application directory is `%APPDATA%\Tape\hub-data`. It contains chats, approval history, tasks, and logs, with separate runtime data for each engine. Handle backups as material that may contain conversations and credentials. From **Settings → Diagnostics & data**, open the log folder or export a redacted diagnostic bundle. Review the material before sharing it.
+
+To test with an isolated portable profile, use the argument below. Keep the same path to return to this profile.
+
+~~~powershell
+.\Tape.exe --user-data-dir="D:\Tape-Test"
+~~~

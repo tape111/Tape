@@ -1,0 +1,39 @@
+Tape 1.0.0 · 卸载与资料保留
+
+先保存工作，等待任务结束，右键系统托盘中的 Tape 并选择“退出 Tape”。
+单击主窗口的关闭按钮可能只会将应用最小化到托盘。
+
+安装版
+在 Windows 的“设置 → 应用 → 已安装的应用”中找到 Tape，选择“卸载”。
+也可以在安装目录运行 Uninstall Tape.exe。
+默认安装目录为 %LOCALAPPDATA%\Programs\Tape。
+
+便携版
+便携版无需安装。退出后可将解压目录移入归档，再移除自行创建的快捷方式。
+如果在解压目录内保存了项目或自定义资料，请先单独备份这些内容。
+
+资料和账号
+卸载不会主动清除默认资料目录 %APPDATA%\Tape 或独立的项目工作区。
+该目录可能包含对话和登录令牌，请妥善保管。要重新体验首次启动，请在完全退出后
+将资料目录移到自己的受保护归档位置。自定义资料目录需要单独处理。
+如果要撤销登录授权，请到各服务商的账户页面操作。
+
+Tape 1.0.0 · Uninstall and data retention
+
+Save your work and wait for tasks to finish. Right-click Tape in the system tray
+and quit. Closing the main window may only minimize it to the tray.
+
+Installed app
+Open Windows Settings → Apps → Installed apps, select Tape and uninstall.
+You can also run Uninstall Tape.exe from the install folder.
+The default location is %LOCALAPPDATA%\Programs\Tape.
+
+Portable app
+Quit Tape and archive the extracted folder. Remove shortcuts you created.
+Back up any projects or custom profiles stored inside that folder first.
+
+Data and accounts
+Uninstalling keeps the default %APPDATA%\Tape profile and separate workspaces.
+The profile may include chats and sign-in tokens. Keep it private. For a fresh
+start, move it to a protected archive after quitting. Handle custom profiles
+separately. Revoke sign-in access with each provider when needed.

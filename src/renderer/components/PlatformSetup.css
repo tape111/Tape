@@ -1,0 +1,52 @@
+.platform-setup {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 4px 10px;
+}
+.platform-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.platform-setup-actions .field-input { width: auto; min-width: 130px; }
+.platform-setup-search { position: relative; display: block; }
+.platform-setup-search svg { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+.platform-setup-search .field-input { width: 100%; padding-inline-start: 34px; }
+.platform-setup-results, .platform-setup-threads { list-style: none; margin: 0; padding: 0; }
+.platform-setup-results li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  padding: 4px 0;
+}
+.platform-setup-results small { color: var(--text-secondary); overflow-wrap: anywhere; }
+.platform-setup-results .platform-setup-engine {
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  min-height: 38px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+.platform-setup-engine + .platform-setup-engine { margin-top: 5px; }
+.platform-setup-engine-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.platform-setup-engine-main strong { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.platform-setup-engine-main small { flex-basis: 100%; }
+.platform-setup-state { color: var(--text-secondary); font-size: 12px; }
+.platform-setup-state.is-ready::before { content: '●'; margin-inline-end: 5px; font-size: 8px; }
+.platform-setup-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.platform-setup-confirm p { flex: 1; min-width: 140px; margin: 0; }
+.platform-setup-threads { max-height: 220px; overflow: auto; border: 1px solid var(--border-hairline); border-radius: 8px; }
+.platform-setup-threads label { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; }
+.platform-setup-threads label:hover { background-color: var(--bg-hover); }
+.platform-setup-threads label:has(input:checked) { background-color: var(--bg-active); }
+.platform-setup-threads label:has(input:focus-visible) { outline: 2px solid var(--tape-brand); outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .platform-setup-threads label { transition: background-color 130ms ease-out; }
+}
+.platform-setup-threads li + li { border-top: 1px solid var(--border-hairline); }
+.platform-setup-threads small { display: block; color: var(--text-secondary); overflow-wrap: anywhere; }
