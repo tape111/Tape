@@ -282,6 +282,7 @@ export interface ExternalDiscoverySnapshot {
 }
 
 export type EngineConnectionMode = 'local' | 'isolated';
+export type CodexLocalSessionMode = 'resume' | 'ephemeral';
 
 interface EngineConnection {
   /** Missing on pre-dual-mode installs, which always used Tape profiles. */
@@ -300,6 +301,8 @@ export interface AntiEngineConfig extends EngineConnection {
 }
 
 export interface CodexEngineConfig extends EngineConnection {
+  /** Only Direct and Lead main turns can resume on the local account. */
+  localSessionMode?: CodexLocalSessionMode;
   enabled?: boolean;
   exePath: string;
   autoDiscover: boolean;
@@ -1106,6 +1109,10 @@ export interface ChatSession {
   engineSessionModes?: Partial<Record<AgentId, EngineConnectionMode>>;
   /** Active native bindings were created under a Tape-owned runtime profile. */
   engineProfileVersion?: 1;
+  /** Local account bindings after the native-history isolation migration. */
+  localRuntimeVersion?: 2;
+  /** Storage selected when the local DSH thread was created. */
+  localDshStore?: 'tape' | 'custom';
   attachedExternalSessions?: Partial<Record<AgentId, string>>;
   contextCursors?: Partial<Record<AgentId, number>>;
   /** Per-native-thread context coverage ledger (replaces lossy AgentId-only cursor) */

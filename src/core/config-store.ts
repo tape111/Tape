@@ -164,6 +164,9 @@ function mergeEngineConfigs(defaults: AppConfig['engines'], overrides?: Partial<
       maxConcurrent: overrides?.[agent]?.maxConcurrent ?? defaults[agent].maxConcurrent,
     },
   ])) as AppConfig['engines'];
+  // Pre-switch configs include installations where all local turns were
+  // temporary. Never opt those users into native history on upgrade.
+  merged.codex.localSessionMode = overrides?.codex?.localSessionMode === 'resume' ? 'resume' : 'ephemeral';
   if (merged.opencode.credentialEnv !== undefined) {
     merged.opencode.credentialEnv = normalizeProviderCredentialEnv(merged.opencode.credentialEnv);
   }
@@ -247,6 +250,7 @@ export function buildDefaultConfig(appRoot: string, defaultWorkspace = appRoot):
         timeoutMs: 20 * 60 * 1000,
       },
       codex: {
+        localSessionMode: 'resume',
         exePath: detected.codexExe,
         autoDiscover: true,
         defaultModel: '',
@@ -283,6 +287,8 @@ export function buildDefaultConfig(appRoot: string, defaultWorkspace = appRoot):
   };
 }
 
+type CheckEngines = (engines: AppConfig['engines']) => void;
+
 export class ConfigStore {
   private readonly filePath: string;
   private readonly appRoot: string;
@@ -306,6 +312,7 @@ export class ConfigStore {
       const newInstall = !existsSync(this.filePath) && !['sessions', 'engine-profiles', 'claude-managed']
         .some(name => existsSync(resolve(dataDir, name)));
       for (const agent of VALID_AGENTS) defaults.engines[agent].connectionMode = newInstall ? initialMode : 'isolated';
+      if (!newInstall) defaults.engines.codex.localSessionMode = 'ephemeral';
       this.persist(defaults);
       return defaults;
     }
@@ -460,7 +467,14 @@ export class ConfigStore {
     return structuredClone(this.config);
   }
 
-  save(next: AppConfig): AppConfig {
+  private commit(next: AppConfig, check?: CheckEngines): AppConfig {
+    check?.(next.engines);
+    this.persist(next);
+    this.config = structuredClone(next);
+    return this.get();
+  }
+
+  save(next: AppConfig, check?: CheckEngines): AppConfig {
     const defaults = buildDefaultConfig(this.appRoot, this.defaultWorkspace);
     const normalized: AppConfig = {
       defaultWorkspace: next.defaultWorkspace?.trim() || defaults.defaultWorkspace,
@@ -502,6 +516,9 @@ export class ConfigStore {
       engines: mergeEngineConfigs(defaults.engines, next.engines),
     };
     const codex = normalized.engines.codex;
+    if (next.engines?.codex?.localSessionMode === undefined) {
+      codex.localSessionMode = this.config.engines.codex.localSessionMode;
+    }
     if (codex.autoDiscover) {
       // A settings draft may predate the asynchronous Store discovery.
       codex.exePath = managedReplacement('codex', codex.exePath, defaults.engines.codex.exePath);
@@ -521,15 +538,14 @@ export class ConfigStore {
       const decrypted = decryptSecret(incomingFeishuSecret, this.secretCipher);
       normalized.bots!.feishu!.secret = decrypted.failed ? incomingFeishuSecret : decrypted.value;
     }
-    this.config = structuredClone(normalized);
-    this.persist(this.config);
-    return this.get();
+    return this.commit(normalized, check);
   }
 
-  reset(): AppConfig {
+  reset(check?: CheckEngines): AppConfig {
     const fresh = buildDefaultConfig(this.appRoot, this.defaultWorkspace);
     // Resetting preferences must not switch account or billing source.
     for (const agent of VALID_AGENTS) fresh.engines[agent].connectionMode = this.config.engines[agent].connectionMode;
+    fresh.engines.codex.localSessionMode = this.config.engines.codex.localSessionMode;
     if (this.config.ui?.setupGuideShown) {
       fresh.ui = { ...fresh.ui, setupGuideShown: true };
     }
@@ -542,9 +558,7 @@ export class ConfigStore {
     if (existingRecent.length > 0) {
       fresh.recentWorkspaces = existingRecent.slice(0, 12);
     }
-    this.config = fresh;
-    this.persist(this.config);
-    return this.get();
+    return this.commit(fresh, check);
   }
 
   markSetupGuideShown(): void {
@@ -575,9 +589,10 @@ export class ConfigStore {
     this.config = config;
   }
 
-  autoDetect(): AppConfig {
+  autoDetect(check?: CheckEngines): AppConfig {
     const detected = detectAllBinaries(this.appRoot);
-    const { anti, codex, dsh, opencode, claude } = this.config.engines;
+    const next = this.get();
+    const { anti, codex, dsh, opencode, claude } = next.engines;
     if (!existsSync(anti.exePath) && detected.antiExe) anti.exePath = detected.antiExe;
     if (codex.autoDiscover && !existsSync(codex.exePath) && detected.codexExe) codex.exePath = detected.codexExe;
     if (!existsSync(dsh.exePath) && existsSync(detected.dshExe)) dsh.exePath = detected.dshExe;
@@ -586,8 +601,7 @@ export class ConfigStore {
     const latestOpenCode = findOpenCodeExe();
     opencode.exePath = !existsSync(opencode.exePath) ? latestOpenCode : managedReplacement('opencode',opencode.exePath,latestOpenCode);
     if (!existsSync(claude.exePath)) claude.exePath = findClaudeExe();
-    this.persist(this.config);
-    return this.get();
+    return this.commit(next, check);
   }
 }
 

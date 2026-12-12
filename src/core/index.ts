@@ -58,4 +58,5 @@ export {
   buildOpenCodeSpawnSpec, openCodeNativeTurn, supportsManagedOpenCode, openCodeCatalog,
 } from './adapters/opencode-adapter';
 export { listOpenCodeSessions, readOpenCodeHistory } from './adapters/opencode-history';
+export { codexRuntimeOptions } from './codex-runtime';
 export { engineProfileEnv, engineProfilePath, engineRuntimeEnv, engineRuntimeHome, codexProfileOptions } from './engine-profile';

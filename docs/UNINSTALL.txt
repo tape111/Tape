@@ -1,4 +1,4 @@
-Tape 1.0.0 · 卸载与资料保留
+Tape · 卸载与资料保留
 
 先保存工作，等待任务结束，右键系统托盘中的 Tape 并选择“退出 Tape”。
 单击主窗口的关闭按钮可能只会将应用最小化到托盘。
@@ -19,7 +19,7 @@ Tape 1.0.0 · 卸载与资料保留
 将资料目录移到自己的受保护归档位置。自定义资料目录需要单独处理。
 如果要撤销登录授权，请到各服务商的账户页面操作。
 
-Tape 1.0.0 · Uninstall and data retention
+Tape · Uninstall and data retention
 
 Save your work and wait for tasks to finish. Right-click Tape in the system tray
 and quit. Closing the main window may only minimize it to the tray.

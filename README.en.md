@@ -9,15 +9,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe"><img src="assets/readme/setup-en.svg" width="156" height="38" alt="Download the Windows installer"></a>
-  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip"><img src="assets/readme/portable-en.svg" width="118" height="38" alt="Download the portable ZIP"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-setup.exe"><img src="assets/readme/setup-en.svg" width="156" height="38" alt="Download the Windows installer"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-portable.zip"><img src="assets/readme/portable-en.svg" width="118" height="38" alt="Download the portable ZIP"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/tag/v1.1.0">v1.1.0 · x64</a> &nbsp;·&nbsp;
+  <a href="https://github.com/tape111/Tape/releases/tag/v1.2.1">v1.2.1 · x64</a> &nbsp;·&nbsp;
   <a href="docs/guide.en.md">Guide</a> &nbsp;·&nbsp;
   <a href="README.md" lang="zh-CN">中文</a>
 </p>
+
+> **Staying in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) adds Lead, Council and Meeting tracks in your current chat. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md) · Private access required.
 
 <p align="center"><sub>Sample project · Select a mode, then click its image for the full size</sub></p>
 
@@ -62,7 +64,7 @@ The lead schedules tasks by dependency. Workers can use the lead’s engine or a
 
 ## Get started
 
-1. **Install Tape and pick a project.** Choose the [Windows x64 installer](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe) or extract the entire [portable ZIP](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip) and run `Tape.exe`. Both editions use the same local profile by default.
+1. **Install Tape and pick a project.** Choose the [Windows x64 installer](https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-setup.exe) or extract the entire [portable ZIP](https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-portable.zip) and run `Tape.exe`. Both editions use the same local profile by default.
 2. **Use your existing sign-in.** Detect and enable one engine in setup. Fresh installs default to your local account. You can skip history import. To switch after an upgrade, go to **Settings → Engines & accounts → Connection mode**, select **Local account (recommended)**, save and click **Check connection**.
 3. **Start with a read-only request in Chat.** Check the workspace in the header, keep **Ask when needed** and try the prompt below.
 
@@ -70,7 +72,7 @@ The lead schedules tasks by dependency. Workers can use the lead’s engine or a
 
 Tape connects to **Codex, Antigravity, DeepSeek Harness (DSH) and OpenCode**. **Claude Agent is integrated, with real-account verification still pending for inference, approvals and history import.** Models, quotas and fees depend on your provider and account. [Connection requirements](docs/guide.en.md#connect-an-engine)
 
-The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape111/Tape/releases/download/v1.1.0/SHA256SUMS.txt) · [Installation and removal](docs/UNINSTALL.txt)
+The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape111/Tape/releases/download/v1.2.1/SHA256SUMS.txt) · [Installation and removal](docs/UNINSTALL.txt)
 
 ## Accounts and project data
 
@@ -78,7 +80,7 @@ The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape11
 
 For model requests, you can use an existing client authorization. If Codex CLI already works, for example, choose **Local account (recommended)** to continue without signing in again or copying keys. If you need access to an online model, your provider may require a sign-in or an API key. [Connection steps](docs/guide.en.md#connect-an-engine)
 
-- **Local storage.** Local accounts can share history and settings with the original client. Choose an isolated Tape profile to keep them separate. `%APPDATA%\Tape` can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy](docs/privacy.md#data-and-privacy)
+- **Local storage.** With a local Codex account, choose [Resume main thread or Temporary only](docs/guide.en.md#connect-an-engine). A resumed thread can appear in Codex history. Temporary threads rely on limited context from Tape. Settings, caches and quota may still be shared. Choose an isolated Tape profile to keep them separate. `%APPDATA%\Tape` can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy](docs/privacy.md#data-and-privacy)
 - **Online requests.** Prompts, attachments, code snippets and tool output may reach participating providers. Read-only mode still sends context. Check which engines are involved before a meeting, delegation or AI review.
 - **Approvals.** Start with **Ask when needed**. Some workspace operations can run automatically. When a request appears, check the proposed files, command and working directory. [Permissions and approvals](docs/guide.en.md#permissions-and-approvals)
 

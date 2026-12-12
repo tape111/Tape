@@ -13,7 +13,7 @@ export const languages = {
       {id:'lead', name:'统筹', label:'分开做，一起验收',detail:'让主代理拆分任务，在六条子轨上跟进实现、构建和评审。',alt:'统筹中的主代理和两行三列子轨，分别展示实现、测试、回滚检查、构建和交叉评审的状态。',prompt:'把旧配置迁移拆成六项，分别负责兼容读取、边界检查、单元测试、回滚验证、桌面构建和交叉评审。划分写入范围，构建结束后再做交叉评审。最后列出验证结果。'}
     ],
     exampleTitle:'一次配置迁移，三种做法', exampleIntro:'可以只选一种。也可以先在直聊里找到问题，开会定下方案，再交给统筹执行。', how:'查看步骤', copy:'复制提问', copied:'已复制', error:'请手动复制',
-    engineTitle:'沿用本机账号，免去重复登录', engineBody:'新安装默认沿用本机客户端的登录和配置。想分开保存历史？在「引擎与账户」中为指定引擎选择「Tape 独立环境」。旧版升级保留原选择。在线模型仍需服务商授权，按原账号计算用量。',pending:'真实账户待验证', connect:'查看五个引擎的接入步骤',
+    engineTitle:'沿用本机账号，免去重复登录', engineBody:'新安装默认沿用本机客户端的登录和配置。本机 Codex 可选「主线程续接」或「全部临时」。想分开保存资料？在「引擎与账户」中为指定引擎选择「Tape 独立环境」。旧版升级保留原选择。在线模型仍需服务商授权，按原账号计算用量。',pending:'真实账户待验证', connect:'查看五个引擎的接入步骤',
     security:'账户安全', securityTitle:'使用模型时，哪些数据<br>会离开电脑？',
     securityIntro:'使用 Tape 无需注册或登录。你可以先打开项目、查看本地对话。使用在线模型时可沿用本机客户端已有的授权。若尚未授权，请按服务商要求登录或配置 API 密钥。',
     securityItems:[
@@ -36,7 +36,7 @@ export const languages = {
       {id:'lead',name:'Lead',label:'Coordinate the work',detail:'Coordinate implementation, builds and review across six task tracks.',alt:'Lead shows a coordinator and six tracks in two rows for implementation, tests, rollback, build and review.',prompt:'Split settings migration into six tasks covering legacy reads, edge cases, tests, rollback, build and review. Assign separate file scopes. Review after the build. Report verification results.'}
     ],
     exampleTitle:'One migration, three ways to work',exampleIntro:'Use a single mode or start in Chat, agree on a design in Meeting and hand the decision to Lead.',how:'See steps',copy:'Copy prompt',copied:'Copied',error:'Select text to copy',
-    engineTitle:'Use your existing sign-in',engineBody:'Fresh installs use your local clients by default. For separate history, choose an isolated profile per engine in Engines & accounts. Upgrades keep your choices. Online models still require provider access and use your quota.',pending:'Live account unverified',connect:'Compare all five engines',
+    engineTitle:'Use your existing sign-in',engineBody:'Fresh installs use your local clients by default. Local Codex offers Resume main thread or Temporary only. For separate profiles, choose an isolated profile per engine in Engines & accounts. Upgrades keep your choices. Online models still require provider access and use your quota.',pending:'Live account unverified',connect:'Compare all five engines',
     security:'Account security', securityTitle:'What leaves your computer when you use a model?',
     securityIntro:'You can use Tape without signing in. Open a project and read local chats right away. Online models can use your local client’s existing authorization. If you need access, your provider may require a sign-in or an API key.',
     securityItems:[

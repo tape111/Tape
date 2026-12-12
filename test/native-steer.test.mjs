@@ -70,6 +70,20 @@ function simulate(make, input) {
   return { ...fixture, connection, reply, receive };
 }
 
+test('Codex refuses to send any prompt when an ephemeral thread is not confirmed', async () => {
+  for (const ephemeral of [false, undefined]) {
+    const s = simulate(codexNativeTurn, { cwd: '/workspace', prompt: 'private task', ephemeral: true });
+    try {
+      s.connection.start();
+      await s.reply('initialize', {});
+      await s.reply('thread/start', { thread: { id: 'thread', ephemeral }, approvalPolicy: 'never', sandbox: { type: 'readOnly' } });
+      await new Promise(resolve => setImmediate(resolve));
+      assert.match(s.completion[0], /未确认临时会话/);
+      assert.ok(!s.requests.some(m => m.method === 'turn/start' || m.method === 'thread/name/set'));
+    } finally { s.connection.close(); }
+  }
+});
+
 test('Codex workspace reads are bound to the originating turn on new and resumed threads', async () => {
   for (const threadId of [undefined, 'thread-1']) {
     let seen = 0;
@@ -127,7 +141,7 @@ test('Only new durable Codex sessions receive a display name and a naming error 
     try {
       s.connection.start();
       await s.reply('initialize', {});
-      await s.reply('thread/start', { thread: { id: 'new' }, approvalPolicy: 'never', sandbox: { type: 'readOnly' } });
+      await s.reply('thread/start', { thread: { id: 'new', ephemeral }, approvalPolicy: 'never', sandbox: { type: 'readOnly' } });
       await s.reply('turn/start', { turn: { id: 'active' } });
       const request = s.requests.find(r => r.method === 'thread/name/set');
       assert.equal(!!request,!ephemeral);
@@ -285,6 +299,7 @@ test('OpenCode negotiates models, restores a session and delivers only the curre
     assert.deepEqual(s.requests.at(-1).result, { outcome: { outcome: 'cancelled' } });
     assert.equal(s.isReady(), false);
     await s.reply('session/prompt', { stopReason: 'end_turn', usage: { inputTokens: 20, outputTokens: 5 } });
+    await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(s.events.filter((entry) => entry.type === 'native.text_delta').map(({ text }) => text), ['current response']);
     assert.ok(s.events.find((entry) => entry.type === 'native.models').models.some(({ id }) => id === 'provider/model/high'));
     assert.deepEqual(s.events.at(-1), { type: 'native.usage', usage: { inputTokens: 20, outputTokens: 5 } });

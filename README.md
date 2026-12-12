@@ -9,15 +9,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe"><img src="assets/readme/setup-zh.svg" width="156" height="38" alt="下载 Windows 安装版"></a>
-  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip"><img src="assets/readme/portable-zh.svg" width="118" height="38" alt="下载便携版 ZIP"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-setup.exe"><img src="assets/readme/setup-zh.svg" width="156" height="38" alt="下载 Windows 安装版"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-portable.zip"><img src="assets/readme/portable-zh.svg" width="118" height="38" alt="下载便携版 ZIP"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/tag/v1.1.0">v1.1.0 · x64</a> &nbsp;·&nbsp;
+  <a href="https://github.com/tape111/Tape/releases/tag/v1.2.1">v1.2.1 · x64</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">使用手册</a> &nbsp;·&nbsp;
   <a href="README.en.md" lang="en">English</a>
 </p>
+
+> **想直接在 Codex 里协作？** [Tape Plugin 独立插件](https://github.com/tape111/Tape-Plugin) 在当前对话里提供分工、议会和接力会议轨道。[插件手册](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.md) · 需仓库访问权限。
 
 <p align="center"><sub>实机示例 · 点击模式切换，点击图片查看原图</sub></p>
 
@@ -62,7 +64,7 @@
 
 ## 第一次使用
 
-1. **安装后选项目。** 推荐 [Windows x64 安装版](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe)。使用[便携版](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip)时，完整解压后运行 `Tape.exe`。两个版本默认共用本机资料。
+1. **安装后选项目。** 推荐 [Windows x64 安装版](https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-setup.exe)。使用[便携版](https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-portable.zip)时，完整解压后运行 `Tape.exe`。两个版本默认共用本机资料。
 2. **直接用已登录的客户端。** 在向导中检测并启用一个引擎。新安装默认选「本机账号」，可跳过历史导入。升级后若要改用本机账号，打开 **设置 → 引擎与账户 → 接入方式**，选择 **本机账号（推荐）**，保存后点 **检测连接**。
 3. **用直聊做一次只读检查。** 确认顶部工作区，保留「要审批」，复制下面这段话。
 
@@ -70,7 +72,7 @@
 
 支持接入 **Codex、Antigravity、DeepSeek Harness（DSH）和 OpenCode**。**Claude Agent 已接入，真实账户下的推理、审批和历史导入仍待验证。** 可选模型、额度和费用取决于各服务商及你的账户。[查看接入要求](docs/guide.md#连接引擎与登录)
 
-安装程序尚未使用 Windows 代码签名证书。[文件校验值](https://github.com/tape111/Tape/releases/download/v1.1.0/SHA256SUMS.txt) · [安装与卸载说明](docs/UNINSTALL.txt)
+安装程序尚未使用 Windows 代码签名证书。[文件校验值](https://github.com/tape111/Tape/releases/download/v1.2.1/SHA256SUMS.txt) · [安装与卸载说明](docs/UNINSTALL.txt)
 
 ## 账户与项目数据
 
@@ -78,7 +80,7 @@
 
 要让模型回答问题，可以直接沿用本机客户端的授权。例如，Codex CLI 已经能正常对话，选择「本机账号（推荐）」就能接着用，无需再次登录或复制密钥。若在线模型尚未授权，请按服务商要求登录或配置 API 密钥。[查看接入步骤](docs/guide.md#连接引擎与登录)
 
-- **本机资料。** 本机账号模式可能与原客户端共用历史和设置。需要分开保存时选择 Tape 独立环境。`%APPDATA%\Tape` 可能含登录令牌和对话，请勿上传或分享。卸载会保留这些资料和工作区。[数据与隐私](docs/privacy.md)
+- **本机资料。** 本机 Codex 可选[主线程续接或全部临时](docs/guide.md#连接引擎与登录)。续接主线程可能出现在原生历史里，临时线程依靠 Tape 补充有限的前文。本机账号仍可能共用配置、缓存和额度。需要分开保存时选择 Tape 独立环境。`%APPDATA%\Tape` 可能含登录令牌和对话，请勿上传或分享。卸载会保留这些资料和工作区。[数据与隐私](docs/privacy.md)
 - **在线调用。** 问题、附件、代码片段和工具输出可能发送给参与任务的服务商。只读限制文件改动，模型仍会收到上下文。开会、派发子任务或使用 AI 审核前，请核对参与的引擎。
 - **审批范围。** 首次试用建议保留「要审批」。部分工作区操作可以直接执行。遇到审批请求时，先核对文件范围、命令和工作目录。[了解权限与审批](docs/guide.md#权限审批与执行)
 

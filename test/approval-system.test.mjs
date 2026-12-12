@@ -1303,6 +1303,9 @@ test('two tasks in one chat can use distinct review engines and a task-specific 
   const leadResult = await finished(manager, session.id, lead.messageId);
   assert.equal(leadResult.status, 'completed');
   assert.equal(leadResult.subtasks[0].requestedModel, 'task-two-worker-model');
+  const synthesis = calls().filter(call => call.agent === 'dsh').at(-1).prompt;
+  assert.match(synthesis, /Lead approval fixture Needs review/);
+  assert.doesNotMatch(synthesis, /Propose review/);
   const reviews = calls().filter(({ prompt }) => prompt.includes('输出严格 JSON'));
   assert.deepEqual(reviews.map(({ agent, access }) => [agent, access]), [['anti', 'plan'], ['codex', 'read-only']]);
   assert.ok(reviews[0].args.includes('task-one-review-model'));

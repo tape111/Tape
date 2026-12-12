@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import type { CodexEngineConfig, TokenUsage, ToolEventMeta } from '../../shared/types';
 import { CODEX_IMAGE_GENERATION } from '../../shared/artifact-kind';
 import { resolveCodexImageOutput } from '../codex-image-output';
+import { usesEphemeralThread } from '../engine-profile';
 import { findLatestCodexExe } from '../detect';
 import type { JobStore } from '../job-store';
 import { reportEngineRouting, type BaseJobPayload, type ReportedRouting, type RunnerState, type SpawnSpec } from '../runner';
@@ -43,6 +44,7 @@ function recordCodexError(state: RunnerState, text: string): void {
 }
 
 export interface CodexJobPayload extends BaseJobPayload {
+  transient?: boolean;
   prompt: string;
   sandbox?: 'read-only' | 'workspace-write' | 'danger-full-access';
   /** Per-turn network override for the workspace-write sandbox. */
@@ -102,12 +104,14 @@ export function buildCodexSpawnSpec(
   const outFile = resolve(jobsDir, jobId, 'codex-last.txt');
   const model = payload.model || config.defaultModel;
   const sandbox = payload.sandbox ?? config.defaultSandbox;
-  const threadId = payload.engineSessionId;
+  const ephemeral = usesEphemeralThread('codex', config, payload.transient);
+  const threadId = ephemeral ? null : payload.engineSessionId;
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
 
   // These options belong to `exec` and must precede its `resume` subcommand.
   const args = ['exec', '--sandbox', sandbox, '-C', payload.cwd];
+  if (ephemeral) args.push('--ephemeral');
   const reasoningEffort =
     payload.reasoningEffort !== undefined
       ? payload.reasoningEffort

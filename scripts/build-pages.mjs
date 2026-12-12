@@ -65,11 +65,12 @@ ${body}
     <figcaption><span>${item.name} · ${t.shot}</span><a data-image href="${src}">${icon(Expand)} ${t.expand}</a></figcaption></figure>`;
   };
   const copy = `<button data-copy aria-live="polite">${icon(Copy)}<span>${t.copy}</span></button>`;
+  const companion = `<a class="companion" href="https://github.com/tape111/Tape-Plugin">${en?'Use Tape Plugin in Codex · Private':'在 Codex 中使用 Tape Plugin · 私有'} ${icon(ArrowUpRight)}</a>`;
   const cta = live?repo+'/releases/download/v'+version+'/Tape-'+version+'-win-x64-setup.exe':'./guide.html#start';
   await render('index','Tape · '+t.title.join(' '),`<main id="main">
   <section class="wrap hero">
    <div class="intro">${versionLabel}<h1>${t.title[0]}<br><em>${t.title[1]}</em></h1><p>${t.summary}</p>
-    <a class="primary" href="${cta}">${live?t.download:t.start} ${arrow}</a></div>
+    <a class="primary" href="${cta}">${live?t.download:t.start} ${arrow}</a><div>${companion}</div></div>
    <div class="showcase" id="modes">
     <div class="tabs" role="tablist" aria-label="${t.modes}">${t.items.map(({name,id},i)=>`<button role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i===2}" tabindex="${i===2?0:-1}">${icon([MessageSquare,Users,PanelsTopLeft][i])} ${name}</button>`).join('')}</div>
     ${t.items.map((item,i)=>`<section role="tabpanel" id="panel-${item.id}" aria-labelledby="tab-${item.id}" ${i===2?'':'hidden'}>${figure(item)}<p>${item.detail}</p></section>`).join('')}
@@ -108,13 +109,13 @@ ${body}
   }).join('');
   await render('guide',t.guideTitle,`<main class="wrap manual" id="main">
   <aside><details open><summary>${t.toc}</summary><nav class="toc" aria-label="${t.sections}">${toc}</nav></details></aside>
-  <article class="body"><div class="guide-head">${versionLabel}<h1>${t.guideTitle}</h1><p>${t.guideIntro}</p>
+  <article class="body"><div class="guide-head">${versionLabel}<h1>${t.guideTitle}</h1><p>${t.guideIntro}</p>${companion}
   <div class="search">${icon(Search)}<input type="search" aria-label="${t.search}" placeholder="${t.search}"><button hidden>${t.clear}</button></div>
   <div class="matches" role="status" data-none="${t.empty}" data-found="${t.found}"></div></div>${articles}</article></main>`);
   for(const key of ['privacy','terms']){
     const content = (await read('docs/'+key+'.md')).split('<!-- en -->')[en?1:0];
     if(!content)throw Error('Missing '+key);
-    await render(key,'Tape · '+t[key],`<main class="wrap body policy" id="main">${versionLabel}${md(content)}</main>`);
+    await render(key,'Tape · '+t[key],`<main class="wrap body policy" id="main">${versionLabel}${md(content.replace(/\(guide(?:\.en)?\.md#[^)]+\)/g, '(./guide.html#engines)'))}</main>`);
   }
 }
 await import('./check-pages.mjs');

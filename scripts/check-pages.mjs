@@ -37,7 +37,11 @@ for(const [page,source] of html){
   assert.doesNotMatch(source,/undefined|<video|tape-workflows|[A-Z]:[\\/]Users[\\/]|\b127\.0\.0\.1:\d+|file:\/\//i);
   const ids=[...source.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(ids.length,new Set(ids).size,'Duplicate anchor in '+page);
+  const companion = 'https://github.com/tape111/Tape-Plugin';
+  const showCompanion = /(?:index|guide)\.html$/.test(page);
+  assert.equal(source.includes('href="'+companion+'"'), showCompanion, 'Check sibling project link on '+page);
   for(const [,url] of source.matchAll(/\s(?:href|src)="([^"]+)"/g)){
+    if(showCompanion && url===companion)continue;
     if(url===release && process.env.TAPE_PUBLISHED_VERSION===version)continue;
     const [local,id]=url.split('#');
     const target=local?relative(out,resolve(out,dirname(page),local)).split(sep).join('/'):page;

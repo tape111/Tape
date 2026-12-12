@@ -1491,6 +1491,18 @@ test('Lead protocol prompts carry guardrails and synthesis context', () => {
   assert.match(leadPrompt, /including the orchestrator engine/);
   assert.match(leadPrompt, /codex, dsh/);
 
+  const resume = availableWorkers => buildLeadPrompt({
+    userPrompt: 'Verify the parser.', leadAgent: 'codex', round: 1, maxRounds: 2,
+    remainingDelegations: 1, availableWorkers, isResumedThread: true, canProposeEdits: false,
+  });
+  const resumed = resume(['anti']);
+  const example = JSON.parse(resumed.match(/\{"delegations":\[.*\]\}/)[0]);
+  assert.equal(example.delegations[0].to, 'anti');
+  assert.equal(example.delegations[0].kind, 'review');
+  assert.match(resumed, /smallest team/);
+  assert.match(resume([]), /No dispatch is available/);
+  assert.doesNotMatch(resume([]), /"delegations"/);
+
   const subtask = {
     id: 'subtask-1',
     round: 1,

@@ -1,4 +1,6 @@
 *{box-sizing:border-box}
+.companion{display:inline-flex;align-items:center;gap:6px;margin-top:16px;color:var(--pine);font-size:14px;font-weight:600;text-underline-offset:4px}
+.companion:hover,.companion:focus-visible{text-decoration:underline}
 :root{--ink:#152f28;--pine:#14624d;--text:#4c625b;--line:#d8e1db;--soft:#e6efe8;--paper:#fafbf7;--mono:Consolas,"Cascadia Mono",monospace;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif;color:var(--ink);background:var(--paper);scroll-padding-top:94px}
 body,h1,h2,h3,p,figure,blockquote,ul{margin:0}
 a{color:inherit;text-decoration:none}

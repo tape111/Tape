@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import type { AgentId } from '../shared/agents';
-import type { EngineConnectionMode } from '../shared/types';
+import type { CodexLocalSessionMode, DshEngineConfig, EngineConnectionMode } from '../shared/types';
 
 export function engineProfilePath(dataDir: string, agent: AgentId): string {
   // Keep Claude's already isolated conversations in place on upgrade.
@@ -14,6 +14,7 @@ export const CODEX_PROFILE_OPTIONS = ['-c', 'cli_auth_credentials_store="file"']
 
 interface Connection {
   connectionMode?: EngineConnectionMode;
+  localSessionMode?: CodexLocalSessionMode;
   credentialEnv?: string[];
 }
 
@@ -21,9 +22,26 @@ export function codexProfileOptions(config: Connection): string[] {
   return config.connectionMode === 'local' ? [] : CODEX_PROFILE_OPTIONS;
 }
 
-/** Only Codex has a verified non-persistent task thread on the current transports. */
+/** Local engines that support disposable jobs. OpenCode also needs ACP cleanup. */
 export function canUseEphemeralThread(agent: AgentId, config: Connection): boolean {
-  return agent === 'codex' && config.connectionMode === 'local';
+  return (agent === 'codex' || agent === 'claude' || agent === 'opencode') && config.connectionMode === 'local';
+}
+
+/** Helpers always stay temporary on supported local engines, even in resume mode. */
+export function usesEphemeralThread(agent: AgentId, config: Connection, transient = false): boolean {
+  return canUseEphemeralThread(agent, config) &&
+    (agent !== 'codex' || config.localSessionMode !== 'resume' || transient);
+}
+
+export function isDesktopDsh(config: DshEngineConfig): boolean {
+  return /app\.asar[\\/].*dsh-desktop-host[\\/].*cli\.js$/i.test(config.cliPath) &&
+    /(?:^|[\\/])deepseek[ -]?harness(?:\.exe)?$/i.test(config.exePath);
+}
+
+/** A patch or a custom CLI can change DSH_HOME without changing the account mode. */
+export function localDshStore(config: DshEngineConfig): 'tape' | 'custom' | undefined {
+  if (config.connectionMode !== 'local') return undefined;
+  return !config.patchPath?.trim() && isDesktopDsh(config) ? 'tape' : 'custom';
 }
 
 function localHome(env: NodeJS.ProcessEnv): string {

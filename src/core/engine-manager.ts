@@ -79,6 +79,7 @@ import { captureGuidancePosition } from '../shared/guidance-timeline';
 import { computeWindowUsage } from '../shared/model-windows';
 import {
   ANTI_MODEL_EFFORT_SUFFIX_RE,
+  buildAntiAcpArgs,
   buildAntiSpawnSpec,
   parseAgyModelsOutput,
   parseAgyUsageOutput, isAgyExecutable, requireIsolatedAgy, supportsIsolatedAgy,
@@ -121,7 +122,8 @@ import { WorkspaceToolHost } from './workspace-tool';
 import { changedCommandArtifacts, snapshotCommandArtifacts } from './command-artifacts';
 import { restoreCodexImageOutputs } from './codex-image-output';
 import { apiCatalog, queryCodexCatalog, RefreshTracker, type CodexCatalog } from './engine-refresh';
-import { canUseEphemeralThread, codexProfileOptions, engineProfileEnv, engineProfilePath, engineRuntimeEnv, engineRuntimeHome } from './engine-profile';
+import { canUseEphemeralThread, engineProfileEnv, engineProfilePath, engineRuntimeEnv, engineRuntimeHome, localDshStore, usesEphemeralThread } from './engine-profile';
+import { codexRuntimeOptions } from './codex-runtime';
 import type { EngineBrowserSignIn } from './engine-browser-sign-in';
 import { startCodexSignIn } from './adapters/codex-sign-in';
 import { startAntiBrowserSignIn } from './adapters/anti-sign-in';
@@ -987,8 +989,7 @@ export class EngineManager {
           if (!isAgyExecutable(spec.command)) return spec;
           requireIsolatedAgy(spec.command, spec.env);
           const resolved = resolveAntiModelAndEffort(payload.model || config.defaultModel, legacy.effort ?? config.defaultEffort);
-          const args = ['acp', '--sandbox'];
-          if (config.connectionMode === 'local') args.push('--process-per-session');
+          const args = buildAntiAcpArgs(config, this.dataDir);
           return { ...spec, args, nativeTurn: (io) => antigravityNativeTurn(io, {
             cwd: payload.cwd, prompt: payload.prompt, sessionId: payload.engineSessionId,
             model: resolved.model, effort: resolved.effort, imagePaths: payload.imagePaths,
@@ -1013,7 +1014,7 @@ export class EngineManager {
           const legacy = { ...payload, sandbox: payload.codexSandbox, reasoningEffort: payload.codexReasoningEffort };
           const spec = buildCodexSpawnSpec(config, legacy, this.jobStore.jobsDir, jobId);
           spec.env = engineRuntimeEnv(this.dataDir, 'codex', config);
-          const profileOptions = codexProfileOptions(config);
+          const profileOptions = codexRuntimeOptions(config, this.dataDir);
           if (!/(?:^|[\\/])codex(?:\.exe)?$/i.test(spec.command)) {
             return { ...spec, args: [...profileOptions, ...spec.args] };
           }
@@ -1239,9 +1240,11 @@ export class EngineManager {
 
   private handleEngineSessionBound(
     agent: AgentId,
-    payload: { sessionId: string; messageId: string; hookKey?: string },
+    payload: { sessionId: string; messageId: string; hookKey?: string; transient?: boolean },
     engineSessionId: string,
   ): void {
+    // Local ephemeral IDs are useful for job telemetry only. Never bind them to a chat.
+    if (usesEphemeralThread(agent, this.configStore.get().engines[agent], payload.transient)) return;
     const custom = this.hookFor(payload);
     if (custom) {
       custom.onSessionBound?.(engineSessionId);
@@ -1331,7 +1334,7 @@ export class EngineManager {
   private createHooks(
     agent: AgentId,
     jobId: string,
-    payload: { sessionId: string; messageId: string; hookKey?: string },
+    payload: { sessionId: string; messageId: string; hookKey?: string; transient?: boolean },
   ) {
     const output = this.messageOutputHooks(payload.sessionId, payload.messageId, agent, () => jobId);
     return {
@@ -2135,6 +2138,7 @@ export class EngineManager {
       return;
     }
 
+    if (payload.transient) state = { ...state, engineSessionId: null };
     const direct = this.directApprovals.get(payload.messageId);
     const result = {
       agent, jobId, status, finalText, error, durationMs, usage: state.usage, engineSessionId: state.engineSessionId,
@@ -3216,6 +3220,9 @@ export class EngineManager {
 
   private submitEngineJob(agent: AgentId, input: EngineJobInput): StoredJobMeta {
     if (!this.agentEnabled(agent)) throw new Error(`${AGENT_CATALOG[agent].name} is disabled`);
+    // Last line of defence for direct, delegated, replayed and internal turns.
+    const transient = usesEphemeralThread(agent, this.configStore.get().engines[agent], input.transient);
+    if (transient) input = { ...input, engineSessionId: null };
     const nativeCodexAccess = agent === 'codex' && input.edit?.recoverOperations && !input.edit.lead && !input.edit.scopes?.length &&
       !!input.cwd && this.hasNativeCodex(input.cwd)
       ? input.edit.mode === 'ask' ? undefined : 'workspace-write'
@@ -3230,8 +3237,7 @@ export class EngineManager {
     // Only an eligible Codex task receives the native workspace sandbox.
     input = {
       ...input, ...approvalAccess('read-only'), antiSandbox: true,
-      transient: !!input.transient && !input.engineSessionId &&
-        canUseEphemeralThread(agent, this.configStore.get().engines[agent]),
+      transient,
       allowNetworkAccess: false, dshApprovalPolicy: 'never', nativeCodexAccess,
     };
     return this.runnerFor(agent).submit(input);
@@ -3358,7 +3364,8 @@ export class EngineManager {
 
     // Build the cross-track handoff from history *before* this turn is appended,
     // so the Lead receives only context it has actually missed.
-    const leadEngineSessionId = session.engineSessions[options.leadAgent] ?? null;
+    const leadEngineSessionId = usesEphemeralThread(options.leadAgent, this.configStore.get().engines[options.leadAgent])
+      ? null : session.engineSessions[options.leadAgent] ?? null;
     const staticMemory = this.loadStaticPromptMemory(session.workspacePath);
     const blackboardCapsule = compileBlackboardCapsule({
       session,
@@ -3498,6 +3505,7 @@ export class EngineManager {
       options,
       prompt,
       leadUserPrompt,
+      promptWithAttachments,
       maxRounds,
       maxDelegations,
       routingFor,
@@ -3534,6 +3542,7 @@ export class EngineManager {
     options: SendLeadOptions,
     userPrompt: string,
     leadUserPrompt: string,
+    currentGoal: string,
     maxRounds: number,
     maxDelegations: number,
     primaryRoutingFor: (agent: AgentId) => ModelEffortMetadata,
@@ -3576,6 +3585,8 @@ export class EngineManager {
       }
       const cwd = this.requireValidWorkspace(session);
 
+      const temporaryLead = usesEphemeralThread(options.leadAgent, config.engines[options.leadAgent]);
+      const leadThread = temporaryLead ? null : session.engineSessions[options.leadAgent] ?? null;
       const leadPrompt =
         initial
           ? buildLeadPrompt({
@@ -3585,7 +3596,7 @@ export class EngineManager {
               remainingDelegations,
               round,
               maxRounds,
-              isResumedThread: Boolean(session.engineSessions[options.leadAgent]),
+              isResumedThread: Boolean(leadThread),
               canProposeEdits: Boolean(run.editPolicy),
             })
           : buildLeadSynthesisPrompt({
@@ -3648,8 +3659,12 @@ export class EngineManager {
         messageId: run.messageId,
         cwd,
         label: `lead-r${round}: ${userPrompt.slice(0, 48)}`,
-        prompt: leadPrompt,
-        engineSessionId: session.engineSessions[options.leadAgent] ?? null,
+        // A new thread needs the goal and attachments. Replaying the initial
+        // history here can reintroduce actions from unrelated, completed tasks.
+        prompt: !initial && !leadThread
+          ? [leadPrompt, 'Current task and attachments (use the operation receipts above to avoid duplicate actions):', currentGoal].join('\n\n')
+          : leadPrompt,
+        engineSessionId: leadThread,
         ...access,
         workspaceReads: true, readSignal: run.abortController.signal,
         edit: leadEdit,
@@ -3657,7 +3672,7 @@ export class EngineManager {
           ? { allowNetworkAccess: options.allowNetworkAccess }
           : {}),
         ...engineEffort(leadRouting),
-        imagePaths: initial ? prepareMessageAttachments(options, cwd).imagePaths : undefined,
+        imagePaths: initial || !leadThread ? prepareMessageAttachments(options, cwd).imagePaths : undefined,
         model: leadRouting.model,
       };
       const started = this.startEngineJob(options.leadAgent, leadInput, leadHooks);
@@ -4367,8 +4382,8 @@ export class EngineManager {
     if (status === 'completed') {
       const latestSession = this.sessionStore.get(run.sessionId);
       if (latestSession) {
-        const finalLeadThreadId =
-          updated?.engineSessionId ??
+        const finalLeadThreadId = usesEphemeralThread(run.leadAgent, this.configStore.get().engines[run.leadAgent])
+          ? null : updated?.engineSessionId ??
           [...run.results]
             .reverse()
             .find((r) => r.agent === run.leadAgent && !run.subtaskJobIds.has(r.jobId) && r.engineSessionId)?.engineSessionId ??
@@ -6650,17 +6665,16 @@ export class EngineManager {
     return this.configStore.get();
   }
 
-  saveConfig(next: AppConfig): AppConfig {
-    const previous = this.configStore.get();
-    const previousApproval = previous.approvals;
-    const engines = structuredClone(next.engines);
-    const changed = AGENT_IDS.filter(agent => {
-      const mode = engines[agent].connectionMode ?? previous.engines[agent].connectionMode ?? 'isolated';
-      if (mode !== 'isolated' && mode !== 'local') throw new Error('无效的引擎接入方式。 / Invalid connection mode.');
-      engines[agent].connectionMode = mode;
-      return mode !== (previous.engines[agent].connectionMode ?? 'isolated');
-    });
-    if (changed.length) {
+  /** Check the normalized profiles before saving, including reset and auto-detection. */
+  private updateEngineProfiles(update: (check: (engines: AppConfig['engines']) => void) => AppConfig): AppConfig {
+    const previous = this.configStore.get().engines;
+    let changed: AgentId[] = [];
+    let historyChanged = false;
+    const saved = update((engines) => {
+      changed = AGENT_IDS.filter(agent => engines[agent].connectionMode !== previous[agent].connectionMode ||
+        (agent === 'dsh' && localDshStore(engines.dsh) !== localDshStore(previous.dsh)));
+      historyChanged = engines.codex.connectionMode === 'local' && engines.codex.localSessionMode !== previous.codex.localSessionMode;
+      if (!changed.length && !historyChanged) return;
       // A run may dispatch its next stage between two jobs. Pin the entire
       // run to the account source it started with, including pending approvals.
       const busy = AGENT_IDS.some(agent => {
@@ -6670,12 +6684,12 @@ export class EngineManager {
       if (busy || this.leadRuns.size || this.meetingRuns.size || this.councilRuns.size ||
           this.leadRetries.size || this.councilRetries.size || this.directApprovals.size ||
           this.pendingWorkspaceOperations.size || this.dispatchingPrompts.size || this.nativeGuidanceInFlight.size ||
-          this.approvalBroker.listPendingApprovals().length || changed.some(agent => this.browserSignIns.has(agent))) {
+          this.approvalBroker.listPendingApprovals().length || changed.some(agent => this.browserSignIns.has(agent)) ||
+          (historyChanged && this.browserSignIns.has('codex'))) {
         throw new Error('请等任务、审批和登录结束后再切换接入方式。 / Finish running tasks, approvals and sign-in before switching.');
       }
-    }
-    const saved = this.configStore.save({ ...next, engines });
-    if (changed.length) {
+    });
+    if (changed.length || historyChanged) {
       for (const sessionId of this.sessionStore.setConnectionModes(saved.engines)) {
         this.approvalBroker.forgetSession(sessionId);
       }
@@ -6683,6 +6697,24 @@ export class EngineManager {
         this.usageStore.clearRateLimit(agent);
       }
     }
+    return saved;
+  }
+
+  saveConfig(next: AppConfig): AppConfig {
+    const previous = this.configStore.get();
+    const previousApproval = previous.approvals;
+    const engines = structuredClone(next.engines);
+    for (const agent of AGENT_IDS) {
+      const mode = engines[agent].connectionMode ?? previous.engines[agent].connectionMode ?? 'isolated';
+      if (mode !== 'isolated' && mode !== 'local') throw new Error('无效的引擎接入方式。 / Invalid connection mode.');
+      engines[agent].connectionMode = mode;
+    }
+    const sessionMode = engines.codex.localSessionMode ?? previous.engines.codex.localSessionMode ?? 'ephemeral';
+    if (sessionMode !== 'resume' && sessionMode !== 'ephemeral') {
+      throw new Error('无效的 Codex 会话方式。 / Invalid Codex session mode.');
+    }
+    engines.codex.localSessionMode = sessionMode;
+    const saved = this.updateEngineProfiles(check => this.configStore.save({ ...next, engines }, check));
     if (JSON.stringify(previousApproval) !== JSON.stringify(saved.approvals)) {
       this.approvalGeneration++;
       this.cancelWorkspaceOperations();
@@ -6709,7 +6741,7 @@ export class EngineManager {
   }
 
   resetConfig(): AppConfig {
-    const fresh = this.configStore.reset();
+    const fresh = this.updateEngineProfiles(check => this.configStore.reset(check));
     this.updates.reset();
     this.invalidateCatalogs();
     this.approvalGeneration++;
@@ -6740,7 +6772,7 @@ export class EngineManager {
 
   async autoDetectPaths(): Promise<AppConfig> {
     await this.checkCodexClient(this.refreshTracker.signal, true);
-    const detected = this.configStore.autoDetect();
+    const detected = this.updateEngineProfiles(check => this.configStore.autoDetect(check));
     const candidates = (['opencode', 'claude'] as const).filter((agent) =>
       detected.engines[agent].exePath && !detected.engines[agent].enabled);
     const [checks] = await Promise.all([
@@ -6757,7 +6789,7 @@ export class EngineManager {
         changed = true;
       }
     }
-    const updated = changed ? this.configStore.save(latest) : latest;
+    const updated = changed ? this.updateEngineProfiles(check => this.configStore.save(latest, check)) : latest;
     if (this.shouldAutoStartBackgroundServices()) void this.refreshAllQuotasAndModels().catch(() => {});
     this.emit({ type: 'engine_status', payload: { engines: this.getEngineStatuses() } });
     return updated;
@@ -7715,7 +7747,8 @@ export class EngineManager {
 
     // The capsule is prepended only to the engine-facing prompt; the visible
     // user message below deliberately stays clean.
-    const engineSessionId = options.freshEngineSession ? null : (session.engineSessions[options.agent] ?? null);
+    const engineSessionId = options.freshEngineSession || usesEphemeralThread(options.agent, config.engines[options.agent])
+      ? null : (session.engineSessions[options.agent] ?? null);
     const staticMemory = this.loadStaticPromptMemory(session.workspacePath);
     const blackboardCapsule = compileBlackboardCapsule({
       session,
@@ -8802,7 +8835,7 @@ export class EngineManager {
       const ver = await runQuickCommand(exe, ['--version'], { cwd: env!.HOME!, env });
       let credentialStored = false;
       if (ver.code === 0) {
-        const auth = await runQuickCommand(exe, [...codexProfileOptions(cfg.engines.codex), 'login', 'status'], {
+        const auth = await runQuickCommand(exe, [...codexRuntimeOptions(cfg.engines.codex, this.dataDir), 'login', 'status'], {
           cwd: env!.HOME!, env, timeoutMs: 5000,
         });
         if (auth.code !== 0 && !env?.OPENAI_API_KEY) {

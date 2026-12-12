@@ -76,7 +76,7 @@ export function buildLeadPrompt(opts: {
     '2. Only emit a tape-dispatch block when multi-agent parallel work or independent review genuinely helps. If delegating will materially improve the answer, emit exactly one fenced block tagged tape-dispatch containing valid JSON. Choose the worker from the Available workers listed at the end of this prompt.',
     'The top-level JSON object must have a delegations array. Each delegation must be an object with fields to, kind, title, prompt, and optional id, sandbox, writeScopes, dependsOn, contextMode, priority.',
     'kind must be task or review. The optional sandbox field may be read-only or workspace-write. Review is always executed read-only.',
-    'For parallel execution: declare disjoint relative file/directory paths in writeScopes (e.g. ["src/core/foo.ts"]) so multiple cheap dsh workers can safely edit different files simultaneously; tasks without writeScopes acquire a whole-workspace write lock and serialize automatically. Use id + dependsOn (e.g. "dependsOn": ["t1"]) to chain waves within one round — downstream subtasks automatically receive upstream summaries and artifact paths. contextMode defaults to "fresh" (session hard guardrails + workspace rules only); set "handoff" only when a worker needs broader session blackboard context.',
+    'For parallel execution: declare disjoint relative file/directory paths in writeScopes (e.g. ["src/core/foo.ts"]) for separate file proposals. Read-only reviewers do not need write scopes. Use id + dependsOn (e.g. "dependsOn": ["t1"]) to chain waves within one round — downstream subtasks automatically receive upstream summaries and artifact paths. contextMode defaults to "fresh" (session hard guardrails + workspace rules only); set "handoff" only when a worker needs broader session blackboard context.',
     '3. Keep every delegated prompt self-contained: include concrete file paths, acceptance criteria, and expected output. Do not paste giant logs or whole files. Point the worker at paths instead.',
     '4. Put the dispatch block after any short prose you want the user to see. The block is hidden from the UI.',
     '5. After workers finish, you will receive their results and be asked to synthesize the final answer.',
@@ -89,18 +89,25 @@ export function buildLeadPrompt(opts: {
     `You are the Lead orchestrator, engine ${opts.leadAgent}, resuming an existing thread.`,
     'Follow the established Lead protocol; do not repeat setup instructions or re-plan from scratch.',
     'Answer directly in prose unless parallel work/review genuinely helps; then emit exactly one tape-dispatch JSON block.',
-    `Delegations: {"delegations":[{"to","kind","title","prompt","sandbox?","writeScopes?","dependsOn?"}]}. Any listed engine can run a separate worker, including the orchestrator engine.`,
+    'A dispatch needs a delegations array. Each entry requires to, kind (task or review), title and prompt. Any listed engine can run a separate worker, including the orchestrator engine.',
   ];
   const protocolPrefix =
     opts.isResumedThread === true && opts.round === 1 ? resumedPrefix : staticPrefix;
 
   return [
     ...protocolPrefix,
+    'Honor named engines and limits. Otherwise use the smallest team that covers the request. Ask workers to return findings with evidence or a specific blocker, never just an opening plan.',
     ...(opts.canProposeEdits === false ? ['This task is read-only. Delegate inspection or review only.'] : DELEGATION_EDIT_GUIDE),
     '',
     `Round ${opts.round} of ${opts.maxRounds}. You may delegate at most ${opts.remainingDelegations} subtasks in total.`,
     `Available workers: ${workerList}.`,
-    `to must be one of: ${workerList}.`,
+    ...(workers.length && opts.remainingDelegations > 0 ? [
+      `to must be one of: ${workerList}.`,
+      ...(protocolPrefix === resumedPrefix ? [
+        'Example shape only. Replace the worker and assignment to fit this request. ' +
+        JSON.stringify({ delegations: [{ to: workers[0], kind: 'review', title: 'Verify', prompt: 'Check the failing test and cite the evidence.' }] }),
+      ] : []),
+    ] : ['No dispatch is available. Answer directly and state any missing evidence.']),
     `Do not exceed ${opts.remainingDelegations} delegations. Extra entries will be dropped.`,
     '',
     'User request:',

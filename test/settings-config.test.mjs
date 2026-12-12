@@ -332,3 +332,45 @@ test('EngineManager.resetConfig resets persisted config and keeps existing sessi
     rmSync(appRoot, { recursive: true, force: true });
   }
 });
+
+test('settings show both local Codex choices, default missing values to temporary and hide them for other accounts', async (t) => {
+  const { createRequire } = await import('node:module');
+  const { fileURLToPath } = await import('node:url');
+  const { build } = await import('../scripts/esbuild-runtime.mjs');
+  const require = createRequire(import.meta.url);
+  const { createElement } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const compiled = await build({
+    stdin: {
+      contents: "export { SettingsCenter } from './SettingsCenter'; export { LocaleProvider } from '../utils/locale';",
+      resolveDir: fileURLToPath(new URL('../src/renderer/components/', import.meta.url)),
+    },
+    bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic',
+    loader: { '.css': 'empty', '.svg': 'dataurl' }, external: ['react', 'lucide-react'],
+  });
+  const loaded = { exports: {} };
+  new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, loaded, loaded.exports);
+  const { SettingsCenter, LocaleProvider } = loaded.exports;
+  const root = makeTmpDir();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const config = new ConfigStore(join(root, 'data'), root).get();
+  config.engines.codex.connectionMode = 'local';
+  const render = (activeAgent = 'codex') => renderToStaticMarkup(createElement(LocaleProvider, null, createElement(SettingsCenter, {
+    config: { ...config, defaults: { ...config.defaults, activeAgent } },
+    initialTab: 'engines', theme: 'light', engines: [], approvalAudit: [], approvalRules: [],
+  })));
+  for (const mode of ['resume', 'ephemeral', undefined]) {
+    config.engines.codex.localSessionMode = mode;
+    const html = render();
+    const radios = html.match(/<input [^>]*type="radio"[^>]*value="(?:resume|ephemeral)"[^>]*>/g);
+    assert.equal(radios?.length, 2);
+    const checked = radios.filter(radio => /\bchecked=/.test(radio));
+    assert.equal(checked.length, 1);
+    assert.ok(checked[0].includes(`value="${mode ?? 'ephemeral'}"`));
+    assert.match(html, /Codex 历史/);
+    assert.match(html, /有限的上下文/);
+  }
+  assert.doesNotMatch(render('anti'), /value="(?:resume|ephemeral)"/);
+  config.engines.codex.connectionMode = 'isolated';
+  assert.doesNotMatch(render(), /value="(?:resume|ephemeral)"/);
+});

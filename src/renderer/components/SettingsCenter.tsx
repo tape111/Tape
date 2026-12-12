@@ -12,6 +12,7 @@ import { useOverlayLayer } from '../utils/overlay-stack';
 import { mergeDetectedEnginePaths } from '../utils/engine-settings';
 import { useEngineSignIn } from '../utils/engine-sign-in';
 import { EngineSignInCodeField } from './EngineSignInCodeField';
+import { CodexSessionMode } from './CodexSessionMode';
 import { AGENT_META, AgentIcon } from './AgentIcon';
 import { PlatformSetup } from './PlatformSetup';
 import './SettingsCenter.css';
@@ -217,7 +218,8 @@ function NumberField({ title, value, min, max, change, detail }: {
 }
 
 type Group = { page: SettingsTab; title: string; keywords: string; content: ReactNode };
-const accountKeywords = '连接与账户 引擎 Antigravity Codex DSH DeepSeek OpenCode Claude 设置 CLI 路径 登录 凭据 模型 并发 推理 超时 自动更新 额度 版本 接入方式 本机账号 独立环境 local isolated connection mode update version quota Connections accounts executable path sign-in credentials reasoning concurrency timeout';
+const codexSessionKeywords = 'Codex 会话模式 主线程续接 全部临时 临时线程 原生历史 上下文 长期记忆 session mode resume main thread ephemeral temporary only native history';
+const accountKeywords = '连接与账户 引擎 Antigravity Codex DSH DeepSeek OpenCode Claude 设置 CLI 路径 登录 凭据 模型 并发 推理 超时 自动更新 额度 版本 接入方式 本机账号 独立环境 local isolated connection mode update version quota Connections accounts executable path sign-in credentials reasoning concurrency timeout ' + codexSessionKeywords;
 
 function TapeUpdatePanel({ dirty }: { dirty: boolean }) {
   const { t, locale } = useLocale();
@@ -406,16 +408,16 @@ export function SettingsCenter(props: Props) {
   const local = engine.connectionMode === 'local';
   const modeChanged = local !== (props.config.engines[selectedEngine].connectionMode === 'local');
   const localHelp = {
-    codex: t('沿用 Codex CLI 登录。普通对话可能出现在本机历史中，临时协作任务不保存线程。',
-      'Uses the Codex CLI sign-in. Direct chats can appear in local history. Temporary tasks use ephemeral threads.'),
-    anti: t('沿用 agy 登录，每个会话单独启动进程。本机配置和历史可能共用。',
-      'Uses your agy sign-in with a separate process per session. Settings and history may be shared.'),
-    dsh: t('沿用 DeepSeek Harness 的资料目录。检测也可能更新本机文件，已有自定义配置仍生效。',
-      'Uses your DeepSeek Harness profile. Checks may update local files. Custom settings still apply.'),
-    opencode: t('沿用 OpenCode 提供商和历史数据库。启动权限配置单独保存在 Tape。',
-      'Uses local OpenCode providers and history. Tape stores its launch permissions separately.'),
-    claude: t('沿用 Claude Code 登录，可能写入本机历史。不会传入 ANTHROPIC_API_KEY。',
-      'Uses your Claude Code sign-in and may save local history. Tape does not pass ANTHROPIC_API_KEY.'),
+    codex: t('沿用本机 Codex 登录，无需再次登录。下方可选择会话保存方式。',
+      'Reuse your local Codex sign-in. Choose how to keep chat history below.'),
+    anti: t('尝试沿用 agy 的系统凭据。会话写入 Tape 专用目录。若检测不到登录，请检查系统凭据或切换独立环境。',
+      'Uses agy system credentials if available. Sessions stay in a Tape directory. If sign-in fails, check the keyring or switch to an isolated profile.'),
+    dsh: t('默认沿用 DeepSeek Harness 登录，另存会话。自定义启动配置可能共用历史。',
+      'Stock DeepSeek Harness reuses sign-in and stores sessions separately. Custom launch settings may share history.'),
+    opencode: t('沿用本机提供商和数据库。结束时删除本轮新会话。运行中或异常退出后，原客户端可能显示记录。',
+      'Uses local providers and database. Removes the new session on completion. It may be visible while running or after interruption.'),
+    claude: t('沿用 Claude Code 登录，关闭会话保存和自动记忆，不传入 ANTHROPIC_API_KEY。真实账户待验证。',
+      'Reuses Claude Code sign-in with session storage and auto memory off. No ANTHROPIC_API_KEY is passed. Live verification pending.'),
   }[selectedEngine];
   const client = snapshot?.client;
   const maintain = (action: import('../../shared/types').ClientAction) => run('maintenance', async () => {
@@ -609,10 +611,16 @@ export function SettingsCenter(props: Props) {
         change={(connectionMode) => updateEngine(selectedEngine, { connectionMode })}
         detail={local ? localHelp : selectedEngine === 'claude'
           ? t('使用 ANTHROPIC_API_KEY，历史单独保存在 Tape。', 'Uses ANTHROPIC_API_KEY with separate history in Tape.')
+          : selectedEngine === 'codex'
+          ? t('在 Tape 单独登录，历史与 Codex 分开保存。切换到本机账号可选择会话模式。',
+            'Sign in separately in Tape for independent history. Switch to a local account to choose a session mode.')
           : t('在 Tape 单独登录。引擎配置和历史与原客户端分开保存。', 'Sign in separately in Tape. Engine settings and history stay separate from the original client.')} />
       {modeChanged && <p className="settings-secondary" role="status">{t(
         '保存后将断开此引擎的旧线程。Tape 聊天保留，继续对话时可能将已有上下文发给新账号。',
         'Saving detaches old threads for this engine. Tape keeps the chat. Continuing may send prior context to the new account.')}</p>}
+      {selectedEngine === 'codex' && local && <CodexSessionMode value={draft.engines.codex.localSessionMode}
+        changed={!modeChanged && (draft.engines.codex.localSessionMode ?? 'ephemeral') !== (props.config.engines.codex.localSessionMode ?? 'ephemeral')}
+        disabled={Boolean(busy)} onChange={(localSessionMode) => updateEngine('codex', { localSessionMode })} />}
       <TextField title={t('可执行文件路径', 'Executable path')} value={engine.exePath} placeholder={snapshot?.detectedPath}
         change={(exePath) => updateEngine(selectedEngine, { exePath })} />
       <Row title={t('默认模型', 'Default model')}>
@@ -800,7 +808,8 @@ export function SettingsCenter(props: Props) {
     </>),
     group('data', '恢复默认设置', 'Restore defaults', '重置 reset restore', <>
       <Row title={t('恢复应用配置', 'Restore application configuration')}
-        detail={t('会话与运行记录会保留。', 'Chats and run history are retained.')}>
+        detail={t('会话、运行记录、接入方式与 Codex 会话模式会保留。',
+          'Chats, run history, connection modes and the Codex session mode are retained.')}>
         <button type="button" className="pill-btn" onClick={() => setConfirm('reset')}>{t('恢复默认', 'Restore defaults')}</button>
       </Row>
       {confirm === 'reset' && <div className="settings-confirm">
@@ -833,7 +842,8 @@ export function SettingsCenter(props: Props) {
               const next = event.target.value;
               setSearch(next);
               const words = next.normalize('NFKC').toLowerCase().trim().split(/\s+/);
-              const found = AGENTS.find((agent) => words.includes(agent) || words.includes(AGENT_META[agent].short.toLowerCase()));
+              const found = AGENTS.find((agent) => words.includes(agent) || words.includes(AGENT_META[agent].short.toLowerCase()))
+                ?? (words.some(word => word.length >= 2) && matches(codexSessionKeywords, words) ? 'codex' : undefined);
               if (found && found !== selectedEngine) selectEngine(found);
             }} />
         </div>

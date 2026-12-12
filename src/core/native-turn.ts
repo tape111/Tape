@@ -14,6 +14,7 @@ import { acpWorkspaceTools, readTool, readToolHint, type WorkspaceToolEndpoint }
 
 export type WireObject = Record<string, unknown>;
 type PendingRequest = {
+  requireDeleteReceipt: boolean;
   resolve: (value: WireObject) => void;
   reject: (error: Error) => void;
   timer?: ReturnType<typeof setTimeout>;
@@ -71,7 +72,7 @@ export function jsonRpcTurn(io: NativeTurnIO, configure: (rpc: {
       pending.delete(id);
       reject(new Error('引擎未在等待时间内确认 ' + method));
     }, deadline) : undefined;
-    pending.set(id, { resolve, reject, timer });
+    pending.set(id, { resolve, reject, timer, requireDeleteReceipt: method === 'session/delete' });
     try {
       io.write({ jsonrpc: '2.0', id, method, params });
     } catch (error) {
@@ -122,7 +123,12 @@ export function jsonRpcTurn(io: NativeTurnIO, configure: (rpc: {
           const error = wireObject(message.error);
           request.reject(new RpcResponseError(wireText(error.message) || '引擎拒绝了请求', error.code));
         }
-        else request.resolve(wireObject(message.result));
+        // An ACP session/delete acknowledgement is an actual object. Do not
+        // normalize a missing, null or scalar deletion response to success.
+        else if (request.requireDeleteReceipt && (message.jsonrpc !== '2.0' || 'error' in message ||
+          !message.result || typeof message.result !== 'object' || Array.isArray(message.result))) {
+          request.reject(new Error('OpenCode 未确认清理临时会话。'));
+        } else request.resolve(wireObject(message.result));
       }
     },
     async steer(text, requestId, imagePaths) {
@@ -261,6 +267,10 @@ export function codexNativeTurn(io: NativeTurnIO, input: CodexTurn): NativeTurnC
           throw error;
         }
         threadId = wireText(wireObject(opened.thread).id);
+        if (input.ephemeral && !input.threadId && wireObject(opened.thread).ephemeral !== true) {
+          // Never send the user's prompt when a legacy host ignored the request.
+          throw new Error('Codex 未确认临时会话，已在发送任务前停止。请更新 Codex CLI。');
+        }
         if (!threadId || opened.approvalPolicy !== approvalPolicy || wireObject(opened.sandbox).type !== sandboxPolicy.type ||
           (sandbox !== 'danger-full-access' && wireObject(opened.sandbox).networkAccess === true)) {
           throw new Error('Codex 未确认 Tape 的运行权限');

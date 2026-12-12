@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
-  ConfigStore, EngineManager, buildClaudeSpawnSpec, buildOpenCodeSpawnSpec, codexNativeTurn, codexProfileOptions,
+  ConfigStore, EngineManager, buildClaudeSpawnSpec, buildCodexSpawnSpec, buildOpenCodeSpawnSpec, codexNativeTurn, codexProfileOptions,
   engineProfilePath, engineRuntimeEnv, engineRuntimeHome,
   parseHostPlan, runHostPlan, openCodeCatalog,
 } from '../dist-electron/core.mjs';
@@ -128,13 +128,16 @@ test('desktop defaults only apply to a clean install, reset and detection preser
   const manager = start();
   const config = manager.getConfig();
   for (const agent of agents) assert.equal(config.engines[agent].connectionMode, 'local');
+  assert.equal(config.engines.codex.localSessionMode, 'resume');
   config.engines.anti.connectionMode = 'isolated';
   delete config.engines.codex.connectionMode;
+  delete config.engines.codex.localSessionMode;
   assert.equal(manager.saveConfig(config).engines.codex.connectionMode, 'local');
   stop(manager);
   const store = new ConfigStore(dataDir, root);
   for (const settings of [store.get(), store.autoDetect(), store.reset()]) {
     for (const agent of agents) assert.equal(settings.engines[agent].connectionMode, agent === 'anti' ? 'isolated' : 'local');
+    assert.equal(settings.engines.codex.localSessionMode, 'resume');
   }
 });
 
@@ -148,24 +151,72 @@ test('legacy, incomplete or damaged installs never opt in to local credentials o
     else mkdirSync(join(dir, name));
     const config = new ConfigStore(dir, root, null, root, 'local').get();
     for (const agent of agents) assert.equal(config.engines[agent].connectionMode, 'isolated', name + '/' + agent);
+    assert.equal(config.engines.codex.localSessionMode, 'ephemeral');
   }
+});
+
+test('upgrading a local account never opts existing users into native Codex history', t => {
+  const { root, dataDir } = fixture(t);
+  mkdirSync(dataDir);
+  for (const localSessionMode of [undefined, 'invalid', 'ephemeral']) {
+    const codex = { connectionMode: 'local', localSessionMode };
+    writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ engines: { codex } }));
+    const store = new ConfigStore(dataDir, root, null, root, 'local');
+    for (const settings of [store.get(), store.autoDetect(), store.reset()]) {
+      assert.equal(settings.engines.codex.connectionMode, 'local');
+      assert.equal(settings.engines.codex.localSessionMode, 'ephemeral');
+    }
+  }
+});
+
+test('upgrading local profiles detaches native IDs once and preserves transcripts and imports', t => {
+  const { start, stop, root, dataDir } = fixture(t);
+  let manager = start();
+  const { id } = manager.createSession(root, 'codex');
+  manager.sessionStore.appendMessage(id, { id: 'message', text: 'preserve', role: 'user', createdAt: new Date().toISOString() });
+  stop(manager);
+  const file = join(dataDir, 'sessions', id + '.json');
+  const old = JSON.parse(readFileSync(file, 'utf8'));
+  delete old.localRuntimeVersion;
+  old.engineSessions = Object.fromEntries(agents.map(a => [a, 'native-' + a]));
+  old.engineSessionModes = Object.fromEntries(agents.map(a => [a, 'local']));
+  old.contextCursors = Object.fromEntries(agents.map(a => [a, 1]));
+  old.threadSyncStates = Object.fromEntries(agents.map(a => ['native-' + a, { agent: a }]));
+  old.externalImports = { 'codex:original': { mode: 'native', agent: 'codex', externalSessionId: 'original' } };
+  writeFileSync(file, JSON.stringify(old));
+  manager = start();
+  const current = manager.sessionStore.get(id);
+  assert.deepEqual(current.engineSessions, {});
+  assert.deepEqual(current.contextCursors, {});
+  assert.deepEqual(current.threadSyncStates, {});
+  assert.equal(current.updatedAt, old.updatedAt);
+  assert.deepEqual(current.messages, old.messages);
+  assert.deepEqual(current.externalImports, old.externalImports);
+  manager.sessionStore.setEngineSessionId(id, 'dsh', 'private-id');
+  stop(manager);
+  assert.deepEqual(start().sessionStore.get(id).engineSessions, { dsh: 'private-id' });
 });
 
 test('switching disconnects only the selected thread and its cursor, including after restart', t => {
   const { start, stop, root, dataDir } = fixture(t);
   let manager = start();
+  const strict = manager.getConfig();
+  strict.engines.codex.localSessionMode = 'ephemeral';
+  manager.saveConfig(strict);
   const { id } = manager.createSession(root, 'codex');
   manager.sessionStore.appendMessage(id, { id: 'message', text: 'keep this', role: 'user', createdAt: new Date().toISOString() });
   for (const agent of agents) manager.sessionStore.setEngineSessionId(id, agent, 'thread-' + agent);
   stop(manager);
   const file = join(dataDir, 'sessions', id + '.json');
   const persisted = JSON.parse(readFileSync(file, 'utf8'));
+  persisted.engineSessions.codex = 'thread-codex';
+  persisted.engineSessionModes.codex = 'local';
   persisted.contextCursors = { codex: 1, anti: 1 };
   persisted.threadSyncStates = { 'thread-codex': { agent: 'codex' }, 'thread-anti': { agent: 'anti' } };
   writeFileSync(file, JSON.stringify(persisted));
   manager = start();
   const config = manager.getConfig();
-  assert.equal(manager.sessionStore.get(id).engineSessions.codex, 'thread-codex');
+  assert.equal(manager.sessionStore.get(id).engineSessions.codex, undefined);
   config.engines.codex.connectionMode = 'isolated';
   manager.saveConfig(config);
   const after = manager.sessionStore.get(id);
@@ -184,7 +235,114 @@ test('switching disconnects only the selected thread and its cursor, including a
   const loaded = start().sessionStore.get(id);
   assert.equal(loaded.engineSessions.codex, undefined);
   assert.equal(loaded.messages[0].text, 'keep this');
-  for (const agent of agents.filter(a => a !== 'codex')) assert.equal(loaded.engineSessions[agent], 'thread-' + agent);
+  assert.equal(loaded.engineSessions.claude, undefined);
+  assert.equal(loaded.engineSessions.opencode, undefined);
+  for (const agent of ['anti','dsh']) assert.equal(loaded.engineSessions[agent], 'thread-' + agent);
+});
+
+test('local DSH switches between Tape and custom homes only while idle and drops only the DSH binding', t => {
+  const { start, stop, root } = fixture(t);
+  let manager = start();
+  const cfg = manager.getConfig();
+  const cliPath = join(root, 'app.asar', 'pkg', 'dsh-desktop-host', 'lib', 'cli.js');
+  Object.assign(cfg.engines.dsh, { exePath: join(root, 'DeepSeek Harness.exe'), cliPath, patchPath: '' });
+  manager.saveConfig(cfg);
+  const { id } = manager.createSession(root, 'dsh');
+  manager.sessionStore.appendMessage(id, { id: 'question', role: 'user', text: 'keep me', createdAt: new Date().toISOString() });
+  manager.sessionStore.setEngineSessionId(id, 'anti', 'unrelated');
+  manager.sessionStore.setEngineSessionId(id, 'dsh', 'tape-id');
+  manager.sessionStore.markAgentSynced(id, 'dsh', 1);
+  manager.sessionStore.recordThreadSync(id, 'tape-id', { agent: 'dsh', coveredMessageIds: ['question'], lastCoveredIndex: 0 });
+  stop(manager);
+  manager = start();
+  const before = manager.getSession(id);
+  assert.equal(before.engineSessions.dsh, 'tape-id');
+  cfg.engines.dsh.patchPath = join(root, 'custom.yml');
+  writeFileSync(cfg.engines.dsh.patchPath, '[]');
+  manager.leadRuns.set('test', {});
+  try { assert.throws(() => manager.saveConfig(cfg), /Finish running/); }
+  finally { manager.leadRuns.delete('test'); }
+  assert.equal(manager.getConfig().engines.dsh.patchPath, '');
+  assert.equal(manager.getSession(id).engineSessions.dsh, 'tape-id');
+  manager.saveConfig(cfg);
+  const detached = manager.getSession(id);
+  assert.deepEqual(detached.engineSessions, { anti: 'unrelated' });
+  assert.equal(detached.contextCursors.dsh, undefined);
+  assert.equal(detached.threadSyncStates['tape-id'], undefined);
+  assert.deepEqual(detached.messages, before.messages);
+  assert.equal(detached.updatedAt, before.updatedAt);
+  manager.sessionStore.setEngineSessionId(id, 'dsh', 'custom-id');
+  stop(manager);
+  manager = start();
+  assert.equal(manager.getSession(id).engineSessions.dsh, 'custom-id');
+  cfg.engines.dsh.patchPath = '';
+  manager.saveConfig(cfg);
+  assert.equal(manager.getSession(id).engineSessions.dsh, undefined);
+  manager.sessionStore.setEngineSessionId(id, 'dsh', 'another-tape-id');
+  cfg.engines.dsh.cliPath = join(root, 'custom-cli.js');
+  manager.saveConfig(cfg);
+  assert.deepEqual(manager.getSession(id).engineSessions, { anti: 'unrelated' });
+});
+
+test('local Codex detaches the old thread on a privacy switch and never rebinds temporary jobs', t => {
+  const { start, stop, root } = fixture(t);
+  let manager = start();
+  const { id } = manager.createSession(root, 'codex');
+  const msg = { id: 'main', role: 'assistant', text: 'keep me', createdAt: new Date().toISOString() };
+  manager.sessionStore.appendMessage(id, msg);
+  manager.sessionStore.setEngineSessionId(id, 'anti', 'unrelated');
+  const main = { sessionId: id, messageId: msg.id };
+  manager.handleEngineSessionBound('codex', main, 'first');
+  manager.handleEngineSessionBound('codex', { ...main, transient: true }, 'worker');
+  manager.sessionStore.recordThreadSync(id, 'first', { agent: 'codex', coveredMessageIds: [msg.id], lastCoveredIndex: 0 });
+  manager.sessionStore.markAgentSynced(id, 'codex', 1);
+  stop(manager);
+  manager = start();
+  const before = manager.sessionStore.get(id);
+  assert.equal(before.engineSessions.codex, 'first');
+  assert.equal(before.messages[0].engineSessionId, 'first');
+  assert.ok(before.threadSyncStates.first);
+  const config = manager.getConfig();
+  config.engines.codex.localSessionMode = 'ephemeral';
+  manager.saveConfig(config);
+  manager.handleEngineSessionBound('codex', main, 'temporary');
+  manager.sessionStore.setEngineSessionId(id, 'codex', 'stale');
+  const detached = manager.sessionStore.get(id);
+  assert.deepEqual(detached.engineSessions, { anti: 'unrelated' });
+  assert.equal(detached.contextCursors.codex, undefined);
+  assert.equal(detached.threadSyncStates.first, undefined);
+  assert.deepEqual(detached.messages, before.messages);
+  assert.equal(detached.updatedAt, before.updatedAt);
+  stop(manager);
+  manager = start();
+  assert.equal(manager.getConfig().engines.codex.localSessionMode, 'ephemeral');
+  config.engines.codex.localSessionMode = 'resume';
+  manager.saveConfig(config);
+  assert.equal(manager.sessionStore.get(id).engineSessions.codex, undefined);
+  manager.handleEngineSessionBound('codex', main, 'second');
+  assert.equal(manager.sessionStore.get(id).engineSessions.codex, 'second');
+});
+
+test('a local history setting cannot split a task, approval or sign-in, or disturb an isolated binding', t => {
+  const { start, root } = fixture(t);
+  const manager = start();
+  const config = manager.getConfig();
+  config.engines.codex.localSessionMode = 'bad';
+  assert.throws(() => manager.saveConfig(config), /Invalid Codex session mode/);
+  config.engines.codex.localSessionMode = 'ephemeral';
+  for (const [map, key] of [[manager.leadRuns, 'run'], [manager.directApprovals, 'request'], [manager.browserSignIns, 'codex']]) {
+    map.set(key, {});
+    try { assert.throws(() => manager.saveConfig(config), /Finish running/); }
+    finally { map.delete(key); }
+    assert.equal(manager.getConfig().engines.codex.localSessionMode, 'resume');
+  }
+  config.engines.codex.connectionMode = 'isolated';
+  manager.saveConfig(config);
+  const { id } = manager.createSession(root, 'codex');
+  manager.sessionStore.setEngineSessionId(id, 'codex', 'private');
+  config.engines.codex.localSessionMode = 'resume';
+  manager.saveConfig(config);
+  assert.equal(manager.sessionStore.get(id).engineSessions.codex, 'private');
 });
 
 test('local sign-in cannot use a Tape login flow and switching cannot split a run or login', async t => {
@@ -296,17 +454,24 @@ test('OpenCode keeps generated access policy inside Tape for both profiles', t =
   }
 });
 
-test('only new temporary local Codex jobs discard the resume ID before returning results to the scheduler', async t => {
+test('temporary jobs discard old and new IDs, only the local Codex main turn can opt into resume', async t => {
   const { root, start } = fixture(t);
   const manager = start();
   const { id } = manager.createSession(root, 'codex');
-  for (const [agent, mode, transient, resume, disposable] of [
-    ['codex', 'local', true, null, true], ['codex', 'local', true, 'previous', false],
-    ['codex', 'local', false, null, false], ['anti', 'local', true, null, false],
+  for (const [agent, mode, transient, resume, disposable, strategy = 'ephemeral'] of [
+    ['codex', 'local', true, null, true], ['codex', 'local', true, 'previous', true],
+    ['codex', 'local', false, 'previous', true],
+    ['codex', 'local', false, 'previous', false, 'resume'],
+    ['codex', 'local', true, 'previous', true, 'resume'],
+    ['codex', 'local', false, null, true], ['anti', 'local', true, null, false],
+    ['claude', 'local', false, 'previous', true],
+    ['opencode', 'local', false, 'previous', true],
     ['codex', 'isolated', true, null, false],
   ]) {
     const config = manager.getConfig();
+    config.engines[agent].enabled = true;
     config.engines[agent].connectionMode = mode;
+    config.engines.codex.localSessionMode = strategy;
     manager.saveConfig(config);
     const runner = manager.runnerFor(agent);
     const submit = runner.submit;
@@ -317,12 +482,76 @@ test('only new temporary local Codex jobs discard the resume ID before returning
         sessionId: id, messageId: 'test', cwd: root, label: 'test', prompt: 'test', transient, engineSessionId: resume,
       }, {});
       assert.equal(payload.transient, disposable);
+      assert.equal(payload.engineSessionId, disposable ? null : resume);
       const state = { finalText: 'fixture result', engineSessionId: 'received' };
       manager.handleJobFinished(agent, job.jobId, payload, null, null, state, 'completed', null);
       const info = await job.done;
       assert.equal(info.engineSessionId, disposable ? null : 'received');
       assert.equal(info.finalText, state.finalText);
     } finally { runner.submit = submit; }
+  }
+});
+
+test('Direct and Lead share a local Codex main thread while Council, Meeting and minutes leave it alone', async t => {
+  const { root, start } = fixture(t);
+  const manager = start();
+  const { id: sessionId } = manager.createSession(root, 'codex');
+  const calls = [];
+  const waitFor = async done => {
+    for (let i = 0; i < 100 && !done(); i++) await new Promise(resolve => setImmediate(resolve));
+    assert.ok(done(), 'mocked run must complete');
+  };
+  for (const agent of ['codex', 'anti']) {
+    manager.runnerFor(agent).submit = input => {
+      const jobId = 'mock-' + calls.length;
+      const engineSessionId = input.engineSessionId ?? 'thread-' + calls.length;
+      calls.push({ agent, input });
+      queueMicrotask(() => {
+        manager.handleEngineSessionBound(agent, input, engineSessionId);
+        manager.handleJobFinished(agent, jobId, input, null, null,
+          { engineSessionId, finalText: 'Reviewed the plan and found no issues.' }, 'completed', null);
+      });
+      return { jobId };
+    };
+  }
+  const direct = manager.sendMessage({ sessionId, agent: 'codex', prompt: 'Plan the migration.' });
+  const completed = result => manager.getSession(sessionId).messages.find(m => m.id === result.messageId)?.status === 'completed';
+  await waitFor(() => completed(direct));
+  assert.equal(manager.getSession(sessionId).engineSessions.codex, 'thread-0');
+  const lead = manager.sendLeadTask({ sessionId, leadAgent: 'codex', prompt: 'Review the migration.' });
+  await waitFor(() => completed(lead));
+  assert.equal(calls[1].input.engineSessionId, 'thread-0');
+  assert.equal(calls[1].input.transient, false);
+  await manager.sendMeetingMessage({ sessionId, prompt: '@Codex review the plan.', members: ['codex'], host: 'codex', pacing: 'relay' });
+  await waitFor(() => !manager.meetingRuns.has(sessionId));
+  const minutes = await manager.summarizeMeeting({ sessionId, agent: 'codex' });
+  assert.ok(completed(minutes));
+  const council = manager.sendCouncilTask({ sessionId, prompt: 'Vote on the plan.', participants: ['codex', 'anti'], chairAgent: 'codex', maxRounds: 1 });
+  await waitFor(() => completed(council));
+  const temporary = calls.slice(2).filter(c => c.agent === 'codex');
+  assert.equal(temporary.length, 4);
+  for (const { input } of temporary) {
+    assert.equal(input.transient, true, input.label);
+    assert.equal(input.engineSessionId, null, input.label);
+  }
+  assert.equal(manager.getSession(sessionId).engineSessions.codex, 'thread-0');
+});
+
+test('Codex exec fallback enforces the same account and local worker policy as app-server', t => {
+  const { root } = fixture(t);
+  for (const [connectionMode, localSessionMode, transient, ephemeral] of [
+    ['local', undefined, false, true], ['local', 'ephemeral', false, true],
+    ['local', 'resume', false, false], ['local', 'resume', true, true],
+    ['isolated', 'ephemeral', false, false],
+  ]) {
+    const { args } = buildCodexSpawnSpec(
+      { exePath: process.execPath, defaultSandbox: 'read-only', connectionMode, localSessionMode },
+      { cwd: root, transient, engineSessionId: 'previous' }, root, 'test',
+    );
+    assert.equal(args.includes('--ephemeral'), ephemeral);
+    assert.equal(args.includes('resume'), !ephemeral);
+    assert.equal(args.includes('previous'), !ephemeral);
+    assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only');
   }
 });
 

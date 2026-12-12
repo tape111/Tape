@@ -5,9 +5,9 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { DshEngineConfig } from '../../shared/types';
-import { dshPatchArgs, type DshJobPayload } from './dsh-adapter';
+import { dshLaunchEnv, dshPatchArgs, type DshJobPayload } from './dsh-adapter';
 import { startLocalBrowserSignIn } from '../engine-browser-sign-in';
-import { engineProfileEnv, engineProfilePath, engineRuntimeEnv } from '../engine-profile';
+import { engineProfileEnv, engineProfilePath, isDesktopDsh } from '../engine-profile';
 import { redactText } from '../log';
 import { nativeImageBlocks, wireObject, wireText } from '../native-turn';
 import { readToolHint, type WorkspaceToolEndpoint } from '../workspace-tool';
@@ -46,8 +46,7 @@ export function buildDshNativeSpawnSpec(
 ): SpawnSpec | undefined {
   // Desktop ships the authenticated Host and Session Controller. Custom
   // scripts and the standalone headless SDK keep their configured runner.
-  if (!/app\.asar[\\/].*dsh-desktop-host[\\/].*cli\.js$/i.test(config.cliPath) ||
-    !/(?:^|[\\/])deepseek[ -]?harness(?:\.exe)?$/i.test(config.exePath) || !existsSync(config.exePath)) return undefined;
+  if (!isDesktopDsh(config) || !existsSync(config.exePath)) return undefined;
   const patches = dshPatchArgs(config, dataDir, input.model, requiresAccount);
   const patchDir = resolve(dataDir, 'patches');
   mkdirSync(patchDir, { recursive: true });
@@ -56,7 +55,7 @@ export function buildDshNativeSpawnSpec(
   if (!existsSync(patchPath) || readFileSync(patchPath, 'utf8') !== contents) {
     writeFileSync(patchPath, contents, 'utf8');
   }
-  const env = engineRuntimeEnv(dataDir, 'dsh', config);
+  const env = dshLaunchEnv(config, dataDir, patches);
   if (input.workspaceTool) {
     env.TAPE_WORKSPACE_TOOL_URL = input.workspaceTool.url;
     env.TAPE_WORKSPACE_TOOL_AUTH = input.workspaceTool.headers.Authorization;

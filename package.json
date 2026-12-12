@@ -1,10 +1,13 @@
 {
   "name": "agent-hub",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "private": true,
   "author": "tape111",
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "https://github.com/tape111/Tape.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tape111/Tape.git"
+  },
   "bugs": "https://github.com/tape111/Tape/issues",
   "description": "Tape desktop workspace for Antigravity, Codex, DeepSeek Harness, OpenCode, and Claude",
   "engines": {

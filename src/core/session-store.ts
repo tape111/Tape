@@ -17,7 +17,7 @@ import type {
 } from '../shared/types';
 import { buildDeterministicCheckpoint, createEmptyBlackboard } from './blackboard';
 import { restoreCodexImageOutputs } from './codex-image-output';
-import { engineProfilePath } from './engine-profile';
+import { engineProfilePath, localDshStore, usesEphemeralThread } from './engine-profile';
 import { ensureDir, newId, nowIso, readJson, writeJsonAtomic } from './fsjson';
 
 type CoverageState = 'full' | 'summary_with_pointer';
@@ -454,20 +454,33 @@ export class SessionStore {
   }
 
   private readonly connectionModes: Partial<Record<AgentId, EngineConnectionMode>> = {};
+  private readonly ephemeral = new Set<AgentId>();
+  private dshStore: ChatSession['localDshStore'];
 
   /** Never resume a thread from a different account source. Keep the Tape
    * transcript and imported copies intact, without bumping sidebar recency. */
   setConnectionModes(engines: AppConfig['engines']): string[] {
     const detached: string[] = [];
+    this.dshStore = localDshStore(engines.dsh);
+    this.ephemeral.clear();
     for (const agent of AGENT_IDS) {
       this.connectionModes[agent] = engines[agent].connectionMode ?? 'isolated';
+      if (usesEphemeralThread(agent, engines[agent])) this.ephemeral.add(agent);
     }
     for (const session of this.cache.values()) {
       let changed = false;
       for (const agent of AGENT_IDS) {
         const id = session.engineSessions?.[agent];
-        if (!id || (session.engineSessionModes?.[agent] ?? 'isolated') === this.connectionModes[agent]) continue;
+        if (!id) continue;
+        const mode = this.connectionModes[agent];
+        // Old local IDs can belong to the native app. Replaying them would
+        // reopen native history or address the wrong private database.
+        const legacy = mode === 'local' && session.localRuntimeVersion !== 2;
+        const wrongStore = agent === 'dsh' && session.localDshStore !== this.dshStore;
+        if (!legacy && !wrongStore && !this.ephemeral.has(agent) &&
+            (session.engineSessionModes?.[agent] ?? 'isolated') === mode) continue;
         delete session.engineSessions[agent];
+        if (agent === 'dsh') delete session.localDshStore;
         if (session.engineSessionModes) delete session.engineSessionModes[agent];
         if (session.threadSyncStates) delete session.threadSyncStates[id];
         if (session.contextCursors) delete session.contextCursors[agent];
@@ -475,6 +488,7 @@ export class SessionStore {
         changed = true;
       }
       if (changed) {
+        session.localRuntimeVersion = 2;
         detached.push(session.id);
         writeJsonAtomic(this.fileOf(session.id), session);
       }
@@ -485,7 +499,10 @@ export class SessionStore {
   setEngineSessionId(sessionId: string, agent: AgentId, engineSessionId: string): void {
     const s = this.cache.get(sessionId);
     if (!s || !engineSessionId) return;
+    if (this.ephemeral.has(agent)) return;
     if (s.engineSessions[agent] === engineSessionId) return;
+    if (this.connectionModes[agent] === 'local') s.localRuntimeVersion = 2;
+    if (agent === 'dsh') s.localDshStore = this.dshStore;
     s.engineSessions[agent] = engineSessionId;
     (s.engineSessionModes ??= {})[agent] = this.connectionModes[agent] ?? 'isolated';
     s.updatedAt = nowIso();
@@ -699,6 +716,7 @@ export class SessionStore {
     if (!s) throw new Error(`Session not found: ${sessionId}`);
     const oldThreadId = s.engineSessions[agent];
     delete s.engineSessions[agent];
+    if (agent === 'dsh') delete s.localDshStore;
     if (s.engineSessionModes) delete s.engineSessionModes[agent];
     if (oldThreadId && s.threadSyncStates) delete s.threadSyncStates[oldThreadId];
     if (s.attachedExternalSessions?.[agent] === oldThreadId && s.attachedExternalSessions) {

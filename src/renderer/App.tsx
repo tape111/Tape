@@ -2942,6 +2942,27 @@ export default function App() {
     }
   };
 
+  const saveSettings = async (next: AppConfig, previous = config) => {
+    const saved = await window.agentHub.saveConfig(next);
+    applySettingsDefaults(saved);
+    const currentId = activeSessionIdRef.current;
+    const codexModeChanged = saved.engines.codex.connectionMode === 'local'
+      && previous?.engines.codex.localSessionMode !== saved.engines.codex.localSessionMode;
+    if (currentId && (codexModeChanged || AGENTS.some(id => previous?.engines[id].connectionMode !== saved.engines[id].connectionMode))) {
+      const refreshed = await window.agentHub.getSession(currentId);
+      if (refreshed) setActiveSession(prev => prev?.id === currentId ? {
+        ...prev, engineSessions: refreshed.engineSessions, engineSessionModes: refreshed.engineSessionModes,
+        engineProfileVersion: refreshed.engineProfileVersion, localRuntimeVersion: refreshed.localRuntimeVersion,
+        contextCursors: refreshed.contextCursors, threadSyncStates: refreshed.threadSyncStates,
+        attachedExternalSessions: refreshed.attachedExternalSessions,
+      } : prev);
+    }
+    setEngines(await window.agentHub.getEngines());
+    flashToast(!codexModeChanged ? t('设置已保存', 'Settings saved') : saved.engines.codex.localSessionMode === 'resume'
+      ? t('已保存 · Codex 主线程续接', 'Saved · Codex resumes main threads')
+      : t('已保存 · Codex 全部临时', 'Saved · Temporary Codex threads only'));
+  };
+
   const detectLocalEngines = async () => {
     const fresh = await window.agentHub.autoDetectPaths();
     setConfig(fresh);
@@ -3747,21 +3768,7 @@ export default function App() {
             onChangeTheme={(nextTheme) => setTheme(nextTheme)}
             onClose={() => setShowSettings(false)}
             onOpenGettingStarted={() => { setShowSettings(false); setShowGettingStarted(true); }}
-            onSave={async (next) => {
-              const saved = await window.agentHub.saveConfig(next);
-              applySettingsDefaults(saved);
-              const currentId = activeSessionIdRef.current;
-              if (currentId && AGENTS.some(id => config.engines[id].connectionMode !== saved.engines[id].connectionMode)) {
-                const refreshed = await window.agentHub.getSession(currentId);
-                if (refreshed) setActiveSession(prev => prev?.id === currentId ? {
-                  ...prev, engineSessions: refreshed.engineSessions, engineSessionModes: refreshed.engineSessionModes,
-                  contextCursors: refreshed.contextCursors, threadSyncStates: refreshed.threadSyncStates,
-                  attachedExternalSessions: refreshed.attachedExternalSessions,
-                } : prev);
-              }
-              setEngines(await window.agentHub.getEngines());
-              flashToast(t('设置已保存', 'Settings saved'));
-            }}
+            onSave={saveSettings}
             onResetConfig={async () => {
               const fresh = await window.agentHub.resetConfig();
               applySettingsDefaults(fresh);
@@ -3788,6 +3795,14 @@ export default function App() {
       {showGettingStarted && config && (
         <Suspense fallback={null}>
           <LazyGettingStarted defaultWorkspace={config.defaultWorkspace} activeWorkspace={activeSession?.workspacePath}
+            codex={config.engines.codex}
+            onSaveCodexMode={async (localSessionMode) => {
+              const current = await window.agentHub.getConfig();
+              if (current.engines.codex.connectionMode !== 'local') {
+                throw new Error(t('接入方式已更改，请在「引擎与账户」确认。', 'Connection mode changed. Review Engines & accounts.'));
+              }
+              await saveSettings({ ...current, engines: { ...current.engines, codex: { ...current.engines.codex, localSessionMode } } }, current);
+            }}
             onDetect={detectLocalEngines} onProbe={window.agentHub.probeEngine}
             onPickWorkspace={() => window.agentHub.pickDirectory({ defaultPath: wsPath, title: t('选择项目工作区文件夹', 'Choose a project folder') })}
             onClose={closeGettingStarted} onFinish={finishGettingStarted} />

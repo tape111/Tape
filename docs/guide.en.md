@@ -1,10 +1,12 @@
 # Tape user guide
 
-Tape 1.1.0 for Windows x64. **You can use Tape without signing in.** Close the setup guide to choose a project and read local chats. Connect an engine when you want to use a model.
+Tape 1.2.1 for Windows x64. **You can use Tape without signing in.** Close the setup guide to choose a project and read local chats. Connect an engine when you want to use a model.
+
+> **Staying in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) adds Lead, Council and Meeting tracks in your current chat. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md) · Private access required.
 
 ## First launch
 
-1. Run `Tape-1.1.0-win-x64-setup.exe` and open the desktop shortcut. For a portable build, extract the whole ZIP and run `Tape.exe`.
+1. Run `Tape-1.2.1-win-x64-setup.exe` and open the desktop shortcut. For a portable build, extract the whole ZIP and run `Tape.exe`.
 2. Choose the root of a test project without sensitive data. Confirm the workspace name in the header.
 3. Detect local engines and enable a client you already use. Skip history import for now. If no model is available, check the connection mode below.
 4. Choose **Chat** and a model, keep **Ask when needed** and send this request.
@@ -25,15 +27,21 @@ Quit Tape from the system tray before uninstalling. In **Windows Settings → Ap
 
 **If the check fails**, confirm the local session is valid, the provider is configured and the account can use the model. Authorize the client if needed and check again. Online models still use your provider’s permissions, quota and billing.
 
-**To keep profiles separate**, select **Isolated Tape profile** for that engine, save and authorize it as shown below. Fresh installs default to local accounts. Upgrades retain existing isolated profiles. You can mix modes across the five engines. Resetting settings preserves these choices. A local client may share history, settings and quota with Tape and may write to its history even if you skip importing chats.
+**To keep profiles separate**, select **Isolated Tape profile** for that engine, save and authorize it as shown below. Fresh installs default to local accounts. Upgrades retain existing isolated profiles. You can mix modes across the five engines. Resetting settings preserves these choices. Settings, credentials, caches and quota may still be shared.
+
+**Choose how local Codex chats continue.** Go to **Settings → Engines & accounts → Codex → Local account → Codex session mode**. The setup guide offers the same choice.
+
+- **Resume main thread** is the default on a fresh install. Chat and the Lead coordinator can reuse native context across restarts. Main threads may appear in Codex history. Use this for long tasks.
+- **Temporary only** starts a new temporary thread each turn. Tape keeps your messages and passes selected context forward. Pin essential constraints in longer chats. An upgrade without a saved preference starts here so it will not silently create persistent threads.
+- Both options keep collaborators temporary and disable native Codex memory for these calls. Neither guarantees a cache hit or identical latency. Finish tasks, approvals and sign-ins before saving. Switching detaches previous threads and keeps both histories. Returning to Resume main thread can pass recent Tape messages to the next persistent thread. Start a fresh Tape chat if the earlier messages are sensitive.
 
 | Engine | Local account | Isolated Tape profile |
 | --- | --- | --- |
-| Codex | Uses Codex CLI. Direct chats and Lead coordinator threads can appear in local history. Workers, Meeting, Council and review tasks use ephemeral threads. | Sign in through Tape with a separate `CODEX_HOME`. Both modes use the same approval policy and Windows command executor. |
-| Antigravity | Uses the agy sign-in with one process per session. Settings and history may be shared. | Sign in through Tape. Paste any authorization code into its authorization window. Both modes require CLI 1.5.16 or a later 1.x release. |
-| DeepSeek Harness | Uses the local DSH profile. Checks can write files. Custom configuration still applies. | Use the Tape sign-in page and a separate `DSH_HOME`. Both modes need the app and its bundled CLI. |
-| OpenCode | Shares the provider and history database. Tape stores generated launch permissions separately. | Connect a provider in Tape with its own database. Both modes require OpenCode 2.4 or a later 2.x release. Verify the model after checking ACP. |
-| Claude Agent · Verification pending | Uses the Claude Code sign-in and can write local history. Tape omits `ANTHROPIC_API_KEY`. | Uses `ANTHROPIC_API_KEY` and a separate profile. Both modes need 2.1.286 or a later 2.x release. Real-account inference and approvals remain unverified. |
+| Codex | Reuses CLI sign-in with the session mode above. Tape checks that required temporary threads are temporary before sending work. | Sign in through Tape with a separate `CODEX_HOME`. Both modes use the same approval policy and Windows command executor. |
+| Antigravity | Uses a separate process per session and a Tape directory. It can reuse system keyring sign-in. File-only authentication may need reauthorization. | Sign in through Tape. Paste any authorization code into its authorization window. Both modes require CLI 1.5.16 or a later 1.x release. |
+| DeepSeek Harness | Stock desktop DSH reuses login and saves sessions in Tape. Custom CLIs and patches control their own storage. | Use the Tape sign-in page and a separate `DSH_HOME`. Both modes need the app and its bundled CLI. |
+| OpenCode | Shares the provider database. ACP session deletion is required. Only the new session is removed on completion. It may be visible during a run and remain after Stop, timeout, shutdown or a crash. Use an isolated profile for sensitive projects. | Connect a provider in Tape with its own database. Both modes require OpenCode 2.4 or a later 2.x release. Verify the model after checking ACP. |
+| Claude Agent · Verification pending | Uses Claude Code sign-in with session persistence and auto memory off. Tape omits `ANTHROPIC_API_KEY`. | Uses `ANTHROPIC_API_KEY` and a separate profile. Both modes need 2.1.286 or a later 2.x release. Real-account inference and approvals remain unverified. |
 
 Finish running tasks, approvals and sign-in before switching. Saving detaches old threads for that engine and preserves other engines’ threads. Tape keeps conversations and imported copies. Continuing a chat may send earlier context to the new account. For sensitive work or a change of account inside the client, start a new chat and check project memory and attachments.
 
@@ -173,11 +181,13 @@ Use **Settings → Appearance & notifications** for chat text size, compact layo
 
 ## Updates and rollback
 
+**Private releases only.** Use a GitHub account with repository access to download updates from the Tape Releases tab. Verify the SHA-256 checksum before installing. The built-in anonymous check may report an unavailable manifest.
+
 Open **Settings → Diagnostics & data → Updates & feedback** for Tape itself. Engine client updates and model refresh are separate.
 
 1. Choose **Check for updates**. Without an accessible release you may see an unavailable manifest.
 2. Installed builds offer **Download and verify**. Both a recovery installer for the current version and the new installer must be available. Daily idle checks and downloads are opt-in.
-3. Save work and finish tasks, approvals and terminals before confirming **Install update**. Tape checks the manifest signature and file hash. The local preview installer has no Windows publisher signature.
+3. Save work and finish tasks, approvals and terminals before confirming **Install update**. Tape checks the manifest signature and file hash. The private installer has no Windows publisher signature.
 4. A verified previous installer enables rollback. This changes the app version only. Back up conversations and projects separately. For portable builds extract to a new folder.
 
 ## Troubleshooting
