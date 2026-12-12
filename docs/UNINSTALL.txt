@@ -6,7 +6,8 @@ Tape 1.0.0 · 卸载与资料保留
 安装版
 在 Windows 的“设置 → 应用 → 已安装的应用”中找到 Tape，选择“卸载”。
 也可以在安装目录运行 Uninstall Tape.exe。
-默认安装目录为 %LOCALAPPDATA%\Programs\Tape。
+全新安装的默认目录为 %LOCALAPPDATA%\Programs\agent-hub。
+升级安装可能沿用旧目录。右键桌面上的 Tape 快捷方式，选择“打开文件所在的位置”即可确认。
 
 便携版
 便携版无需安装。退出后可将解压目录移入归档，再移除自行创建的快捷方式。
@@ -26,7 +27,9 @@ and quit. Closing the main window may only minimize it to the tray.
 Installed app
 Open Windows Settings → Apps → Installed apps, select Tape and uninstall.
 You can also run Uninstall Tape.exe from the install folder.
-The default location is %LOCALAPPDATA%\Programs\Tape.
+Fresh installations use %LOCALAPPDATA%\Programs\agent-hub by default.
+Upgrades may use a previous folder. Right-click the Tape desktop shortcut and
+select Open file location to find the installed copy.
 
 Portable app
 Quit Tape and archive the extracted folder. Remove shortcuts you created.
