@@ -15,14 +15,14 @@ export const languages = {
     exampleTitle:'一次配置迁移，三种做法', exampleIntro:'可以只选一种。也可以先在直聊里找到问题，开会定下方案，再交给统筹执行。', how:'查看步骤', copy:'复制提问', copied:'已复制', error:'请手动复制',
     engineTitle:'沿用本机账号，免去重复登录', engineBody:'新安装默认沿用本机客户端的登录和配置。想分开保存历史？在「引擎与账户」中为指定引擎选择「Tape 独立环境」。旧版升级保留原选择。在线模型仍需服务商授权，按原账号计算用量。',pending:'真实账户待验证', connect:'查看五个引擎的接入步骤',
     security:'账户安全', securityTitle:'使用模型时，哪些数据<br>会离开电脑？',
-    securityIntro:'对话记录默认保存在本机。登录、查询额度和调用在线模型时，Tape 会通过相应引擎连接服务商。',
+    securityIntro:'使用 Tape 无需注册或登录。你可以先打开项目、查看本地对话。使用在线模型时可沿用本机客户端已有的授权。若尚未授权，请按服务商要求登录或配置 API 密钥。',
     securityItems:[
       ['本机账号会共用哪些资料？','本机客户端可能读写原有设置和历史。独立环境将引擎资料分开保存。两种方式都可能在本机保存登录令牌，请勿分享资料目录、密钥或验证码。'],
       ['哪些模型能看到项目内容？','问题、附件、代码片段和工具输出可能发给参与任务的服务商。开会、派发子任务或启用 AI 审核前，请逐一核对所选引擎。只读权限仍允许模型接收上下文。'],
       ['换电脑或怀疑凭据泄露时怎么办？','先到相应服务商的账户页面撤销授权，更换可能泄露的 API 密钥。归档对话或清理本机记录不会撤销登录授权。']
     ],
     securityLink:'查看数据存储与清理说明',
-    privacy:'数据与隐私', terms:'使用说明', back:'回到顶部', sections:'手册目录', search:'搜索章节和正文', clear:'清空', empty:'没有匹配的章节。试试“审批”或“模型”。',found:'个匹配章节',chapter:'节',guideTitle:'Tape 使用手册',guideIntro:'从选定一个项目，到看懂第一份执行回执。',groups:['初次使用','工作模式','执行与验收','日常管理'], next:'下一节', toc:'浏览目录'
+    privacy:'数据与隐私', terms:'使用说明', back:'回到顶部', sections:'手册目录', search:'搜索章节和正文', clear:'清空', empty:'没有匹配的章节。试试“审批”或“模型”。',found:'个匹配章节',chapter:'节',guideTitle:'Tape 使用手册',guideIntro:'使用 Tape 无需注册或登录。先选择项目，需要模型时再接入引擎。',groups:['初次使用','工作模式','执行与验收','日常管理'], next:'下一节', toc:'浏览目录'
   },
   en: {
     locale:'en', switchTo:'简体中文', home:'Home', guide:'User guide', examples:'Examples', engines:'Engines', skip:'Skip to content',
@@ -38,13 +38,13 @@ export const languages = {
     exampleTitle:'One migration, three ways to work',exampleIntro:'Use a single mode or start in Chat, agree on a design in Meeting and hand the decision to Lead.',how:'See steps',copy:'Copy prompt',copied:'Copied',error:'Select text to copy',
     engineTitle:'Use your existing sign-in',engineBody:'Fresh installs use your local clients by default. For separate history, choose an isolated profile per engine in Engines & accounts. Upgrades keep your choices. Online models still require provider access and use your quota.',pending:'Live account unverified',connect:'Compare all five engines',
     security:'Account security', securityTitle:'What leaves your computer when you use a model?',
-    securityIntro:'Chat history is stored locally by default. Signing in, checking quotas and using online models connect you to the relevant providers.',
+    securityIntro:'You can use Tape without signing in. Open a project and read local chats right away. Online models can use your local client’s existing authorization. If you need access, your provider may require a sign-in or an API key.',
     securityItems:[
       ['What does a local account share?','Local clients may read and update existing settings and history. An isolated profile stores engine data separately. Both modes may store sign-in tokens on this computer. Keep profiles, API keys and verification codes private.'],
       ['Who can see project content?','Prompts, attachments, code and tool output may reach participating providers. Check every meeting member, subagent and AI reviewer. Read-only access still allows models to receive context.'],
       ['Changing devices or suspect a leak?','Revoke access with the provider and rotate any exposed API keys. Archiving a chat or clearing local history leaves the authorization in place.']
     ],
     securityLink:'Review data storage and cleanup',
-    privacy:'Data & privacy',terms:'Usage notes',back:'Back to top',sections:'Contents',search:'Search this guide',clear:'Clear',empty:'No matching sections. Try “approval” or “model”.',found:'sections found',chapter:'section',guideTitle:'Tape user guide',guideIntro:'Choose a project, connect an engine and verify your first result.',groups:['First steps','Modes','Run and review','Daily use'],next:'Next',toc:'Browse contents'
+    privacy:'Data & privacy',terms:'Usage notes',back:'Back to top',sections:'Contents',search:'Search this guide',clear:'Clear',empty:'No matching sections. Try “approval” or “model”.',found:'sections found',chapter:'section',guideTitle:'Tape user guide',guideIntro:'You can use Tape without signing in. Choose a project and connect an engine when you need a model.',groups:['First steps','Modes','Run and review','Daily use'],next:'Next',toc:'Browse contents'
   }
 };

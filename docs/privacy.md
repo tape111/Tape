@@ -6,6 +6,10 @@
 
 Tape 默认在 `%APPDATA%\Tape\hub-data` 保存工作区设置、复制的对话、审批记录、任务和日志。各引擎的独立资料可能含授权信息。生成或编辑的文件保存在你选定的工作区或执行时指定的路径。更换工作区不会删除原来的文件。
 
+## 使用 Tape 需要登录吗？
+
+**不需要。** 无需注册或登录 Tape 即可选择项目、查看本地对话。选择「本机账号」可沿用本机客户端已有的授权，无需在 Tape 里再次登录。若在线模型尚未授权，请按服务商要求登录或配置 API 密钥。
+
 ## 登录后如何保护账户
 
 - 请在相应服务商的授权页或受信任的客户端完成登录，核对域名和账户。请勿把密码、验证码、授权链接或 API 密钥粘贴到对话里。
@@ -32,6 +36,10 @@ This guide describes Tape 1.1.0. Check which providers and integrations your pro
 ## Local storage
 
 Tape stores settings, copied conversations, approvals, tasks and logs under `%APPDATA%\Tape\hub-data` by default. Separate engine profiles can contain credentials. Generated and edited files remain in the workspace or the path used during execution. Switching workspaces leaves existing files in place.
+
+## Do I need to sign in to Tape?
+
+**No.** You can choose a project and read local chats without a Tape account. **Local account** lets you use your local client’s existing authorization without signing in again. If you need access to an online model, follow the provider’s instructions to sign in or configure an API key.
 
 ## Protecting a connected account
 

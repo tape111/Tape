@@ -1,6 +1,6 @@
 # Tape user guide
 
-Tape 1.1.0 for Windows x64. **No Tape account is required.** If your local coding assistant already has access to a model, you can usually connect without signing in again.
+Tape 1.1.0 for Windows x64. **You can use Tape without signing in.** Close the setup guide to choose a project and read local chats. Connect an engine when you want to use a model.
 
 ## First launch
 

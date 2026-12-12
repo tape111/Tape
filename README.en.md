@@ -74,6 +74,10 @@ The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape11
 
 ## Accounts and project data
 
+**You can use Tape without signing in.** Open a project and read local chats without a Tape account.
+
+For model requests, you can use an existing client authorization. If Codex CLI already works, for example, choose **Local account (recommended)** to continue without signing in again or copying keys. If you need access to an online model, your provider may require a sign-in or an API key. [Connection steps](docs/guide.en.md#connect-an-engine)
+
 - **Local storage.** Local accounts can share history and settings with the original client. Choose an isolated Tape profile to keep them separate. `%APPDATA%\Tape` can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy](docs/privacy.md#data-and-privacy)
 - **Online requests.** Prompts, attachments, code snippets and tool output may reach participating providers. Read-only mode still sends context. Check which engines are involved before a meeting, delegation or AI review.
 - **Approvals.** Start with **Ask when needed**. Some workspace operations can run automatically. When a request appears, check the proposed files, command and working directory. [Permissions and approvals](docs/guide.en.md#permissions-and-approvals)
