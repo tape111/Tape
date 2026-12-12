@@ -1,63 +1,95 @@
-# Tape 1.0.0
+<p align="center">
+  <img src="assets/readme/tape.svg" width="100%" alt="Tape">
+</p>
 
-[简体中文](README.md) · English · [Apache-2.0](LICENSE) · [Data and privacy](docs/privacy.md)
+<p align="center">
+  <strong>Work with multiple AI coding assistants in one project.</strong>
+</p>
 
-**A Windows workbench for multiple coding engines.** Use Chat for a focused task, Lead to delegate work, and Meeting to compare approaches. Connect Antigravity, Codex, DeepSeek Harness, or OpenCode. The Claude Agent integration is available, with real-account end-to-end verification pending.
+<p align="center">
+  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe"><img src="assets/readme/setup-en.svg" width="156" height="38" alt="Download the Windows installer"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip"><img src="assets/readme/portable-en.svg" width="118" height="38" alt="Download the portable ZIP"></a>
+</p>
 
-[Full user guide](docs/guide.en.md) · [中文使用手册](docs/guide.md)
+<p align="center">
+  <a href="https://github.com/tape111/Tape/releases/tag/v1.0.0">v1.0.0 · x64</a> &nbsp;·&nbsp;
+  <a href="docs/guide.en.md">Guide</a> &nbsp;·&nbsp;
+  <a href="README.md" lang="zh-CN">中文</a>
+</p>
 
-![Tape on Windows, showing the lead and six worker tracks with sample data.](assets/screens/lead-en.webp)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/screens/lead-en.webp">
+  <img src="assets/readme/modes-en.webp" width="100%" alt="Tape on Windows. Lead shows six tracks in two rows, Chat traces settings, and Meeting compares migration plans.">
+</picture>
 
-## Install on Windows
+<p align="center">
+  Sample UI ·
+  <a href="assets/screens/lead-en.webp">Lead</a> &nbsp;·&nbsp;
+  <a href="assets/screens/chat-en.webp">Chat</a> &nbsp;·&nbsp;
+  <a href="assets/screens/meeting-en.webp">Meeting</a>
+</p>
 
-When available, download and run `Tape-1.0.0-win-x64-setup.exe` from [GitHub Releases](https://github.com/tape111/Tape/releases) and open Tape from the desktop shortcut. For the portable build, extract the archive and run `Tape.exe`. On first launch, detect your engines and choose the chats you want to import.
+## Three ways to work
 
-### Uninstall
+Imagine changing the settings format without losing anyone’s preferences. Trace the existing loader, ask several models to weigh the options, then hand the decision to a lead agent. You can also use each mode on its own.
 
-Quit Tape from the system tray. For a setup installation, use **Windows Settings → Apps → Installed apps** or run `Uninstall Tape.exe` in the install folder. For a portable build, remove the extracted directory after checking it for personal files. Both methods keep the default chat data and workspaces. See [Uninstall and data](docs/UNINSTALL.txt).
+### Chat · Trace a bug
 
-## Run from source
+> Which branch runs at startup if the settings file lacks a version number?
 
-Install Git, Node.js 22.13 or later, and at least one supported engine on Windows. Open PowerShell in the source directory.
+Pick one engine and follow the file references. Ask for a change in the same conversation, then inspect the diff and test output.
 
-~~~powershell
+### Meeting · Compare approaches
+
+> Should we migrate on startup or on first save? What happens if a write is interrupted?
+
+Collect independent answers, then use `@` to question a participant. Meetings are read-only. Send the minutes to a Lead draft and check the scope before you start.
+
+### Lead · Delegate and verify
+
+> Split compatibility, edge cases, tests and rollback into separate tasks. Cross-review once the build passes.
+
+The lead schedules tasks by dependency. Workers can use the lead’s engine or another one. Save model and reasoning choices for this conversation or override them for a single run. Inspect the evidence on each track and retry a failed task on its own.
+
+## Get started
+
+1. **Install Tape and pick a project.** Choose the [Windows x64 installer](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe) (117 MiB) or extract the entire [portable ZIP](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip) (149 MiB) and run `Tape.exe`. Both editions use the same local profile by default.
+2. **Connect one engine.** Detect installed clients in the setup guide or **Settings → Engines & accounts**. Sign in to one engine. You can skip history import and select individual chats by project later.
+3. **Start with a read-only request in Chat.** Check the workspace in the header, keep **Ask when needed** and try the prompt below.
+
+> Find this project’s entry point and test command. Give me file paths and evidence. Leave files unchanged and do not run commands yet.
+
+Tape connects to **Codex, Antigravity, DeepSeek Harness (DSH) and OpenCode**. **Claude Agent is integrated, with real-account verification still pending for inference, approvals and history import.** Models, quotas and fees depend on your provider and account. [Connection requirements](docs/guide.en.md#connect-an-engine)
+
+The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape111/Tape/releases/download/v1.0.0/SHA256SUMS.txt) · [Installation and removal](docs/UNINSTALL.txt)
+
+## Accounts and project data
+
+- **Local storage.** Tape keeps separate engine profiles on your computer. The default `%APPDATA%\Tape` directory can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy (中文)](docs/privacy.md)
+- **Online requests.** Prompts, attachments, code snippets and tool output may reach participating providers. Read-only mode still sends context. Check which engines are involved before a meeting, delegation or AI review.
+- **Approvals.** Start with **Ask when needed**. Some workspace operations can run automatically. When a request appears, check the proposed files, command and working directory. [Permissions and approvals](docs/guide.en.md#permissions-and-approvals)
+
+<details>
+<summary><strong>Run from source, test and preview the site</strong></summary>
+
+Install Git and Node.js 22.13 or later on Windows. Open PowerShell in the repository root.
+
+```powershell
 npm.cmd ci
 npm.cmd start
-~~~
+```
 
-Open **Settings → Engines & accounts**. Detect and enable your engines, then select **Sign in to Tape**. Select a project folder and try a read-only request in Chat.
+- `npm.cmd run dev` starts the development environment.
+- `npm.cmd run verify` runs type checks, builds and tests.
+- `npm.cmd run docs:preview` previews the bilingual site and guides at `http://127.0.0.1:4182/`.
+- `npm.cmd run docs:build` builds the local site in `dist-pages`.
 
-## Common tasks
+[Engines and orchestration](src/core) · [Desktop UI](src/renderer) · [Windows release notes (中文)](docs/windows-release.md)
 
-| To do this | Use |
-| --- | --- |
-| Investigate a problem or make a focused change | Chat |
-| Split implementation, testing, and read-only review | Lead and its run tracks |
-| Compare approaches before making a decision | Meeting, with mentions and quotes |
-| Verify edits and builds | Approval requests, receipts, edited files, and Git diff |
-| Continue work from another client | Import a local copy in Settings |
-
-Tape gives each engine a separate runtime profile and keeps project memory in app data. The guide explains approvals, steering a turn, importing history, context, schedules, and troubleshooting.
+</details>
 
 ## Contributing
 
-Small, reproducible changes are welcome. Run the verification command below and note the engines and Windows versions you tested. For ordinary bugs, include steps and sanitized errors in [Issues](https://github.com/tape111/Tape/issues). Keep authorization links, keys, conversations and unredacted logs private. For security concerns, see [SECURITY.md](SECURITY.md).
+Small, reproducible improvements are welcome. For [bug reports](https://github.com/tape111/Tape/issues), include your Windows version, the engines involved and steps to reproduce. Remove sensitive details. Report security concerns privately following [SECURITY.md](SECURITY.md).
 
-Tape’s original source is available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party components retain their own licenses. External engines have separate terms and may charge for usage.
-
-## Preview the project site
-
-~~~powershell
-npm.cmd run docs:preview
-~~~
-
-Open the [local project site](http://127.0.0.1:4182/). `npm.cmd run docs:build` writes the bilingual site, guide, and public images to `dist-pages`. The default build is a local preview. Pages deployment requires manually dispatching the workflow.
-
-## Develop and verify
-
-~~~powershell
-npm.cmd run dev
-npm.cmd run verify
-~~~
-
-Tape uses Electron, React, and TypeScript. See [src/core](src/core) for orchestration and adapters, and [src/renderer](src/renderer) for the desktop UI.
+Tape’s original source is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party components and external services have their own licenses and terms.

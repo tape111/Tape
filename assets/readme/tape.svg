@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="240" viewBox="0 0 1280 240" role="img" aria-labelledby="title">
+  <title id="title">Tape</title>
+  <defs>
+    <linearGradient id="back" x2="1" y2=".15">
+      <stop stop-color="#0f2924"/><stop offset=".55" stop-color="#17483e"/><stop offset="1" stop-color="#0f302b"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#51d5a1" stop-opacity=".25"/><stop offset="1" stop-color="#51d5a1" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r=".85" fill="#cefde7" opacity=".2"/>
+    </pattern>
+    <pattern id="ticks" width="24" height="14" patternUnits="userSpaceOnUse">
+      <path d="M0 0v10 M6 0v4 M12 0v4 M18 0v4" fill="none" stroke="#bcffe0" stroke-width="1.3" opacity=".42"/>
+    </pattern>
+    <linearGradient id="lines"><stop stop-color="#173f36" stop-opacity="0"/><stop offset=".22" stop-color="#8dddbb"/><stop offset=".78" stop-color="#c2fada"/><stop offset="1" stop-color="#84caaf"/></linearGradient>
+    <clipPath id="frame"><rect width="1280" height="240" rx="22"/></clipPath>
+    <g id="hub" stroke="currentColor" fill="none">
+      <circle r="84" stroke-width="1" opacity=".38"/>
+      <circle r="77" stroke-width="8" stroke-dasharray="1.05 4.325" opacity=".68"/>
+      <circle r="68" stroke-width="1.3" opacity=".42"/>
+      <circle r="58" stroke-width="15" opacity=".12"/>
+      <circle r="48" stroke-width="1.4" opacity=".72"/>
+      <circle r="36" stroke-width="14" stroke-dasharray="5 32.699" opacity=".85"/>
+      <circle r="21" stroke-width="2"/>
+      <circle r="6" fill="currentColor" stroke="none"/>
+    </g>
+    <path id="a" d="M393 117H494C615 117 629 31 748 31H978C1082 31 1112 178 1220 178H1310"/>
+    <path id="b" d="M393 122H499C620 122 660 209 748 209H978C1097 209 1095 63 1235 63H1310"/>
+    <path id="c" d="M393 127H476C575 127 590 178 646 178C703 178 705 120 793 120H936C1035 120 1049 120 1112 120H1310"/>
+    <style>
+      @media (prefers-reduced-motion:no-preference) {
+        .reel {animation:spin 26s linear infinite}
+        .pulse {animation:run 9s linear infinite}
+        .slow {animation-duration:13s}
+        @keyframes spin {to {transform:rotate(360deg)}}
+        @keyframes run {to {stroke-dashoffset:-540}}
+      }
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path d="M0 0H1280V240H0Z" fill="url(#back)"/>
+    <ellipse cx="837" cy="73" rx="488" ry="336" fill="url(#glow)"/>
+    <path d="M420 0H1280V240H420Z" fill="url(#dots)"/>
+    <path d="M64 0H364V11H64Z" fill="url(#ticks)"/>
+    <g fill="none" stroke-linecap="round">
+      <g stroke="url(#lines)" stroke-width="2.5">
+        <use xlink:href="#a"/><use xlink:href="#b"/><use xlink:href="#c" opacity=".55"/>
+      </g>
+      <g class="pulse" stroke-width="4" stroke-dasharray="18 522">
+        <use xlink:href="#a" stroke="#f6ffc3" stroke-dashoffset="226"/>
+        <use xlink:href="#b" stroke="#5ffdd2" stroke-dashoffset="110"/>
+        <use xlink:href="#c" stroke="#fff8d6" stroke-dashoffset="58"/>
+      </g>
+    </g>
+    <g transform="translate(748 120)" color="#aeffda">
+      <circle r="84" fill="#153d33"/>
+      <use xlink:href="#hub" class="reel"/>
+    </g>
+    <g transform="translate(978 120)" color="#e3f9c2">
+      <circle r="84" fill="#153d33"/>
+      <use xlink:href="#hub" class="reel slow"/>
+    </g>
+    <g fill="#f4fff9" fill-rule="evenodd" transform="translate(68 52) scale(1.75)"><path d="M11.5 10H59.5L54 21H39.6L28.2 43.8C27.5 45.2 28.2 46.2 29.9 46.2H40.9L36 56H23.7C15.5 56 12.3 51.6 15.8 44.6L27.6 21H6Z"/><path transform="translate(49)" d="M17.8 20.5C7.9 20.5 1 28 1 38.9C1 49.8 7.9 56.9 17.6 56.9C22.7 56.9 27 55 29.5 51.3V56H37.6V21.4H29.5V26C26.8 22.3 22.8 20.5 17.8 20.5Z M19.4 27.8C25.6 27.8 29.9 32.3 29.9 38.9C29.9 45.5 25.6 49.8 19.4 49.8C13.4 49.8 9.3 45.6 9.3 38.9C9.3 32.2 13.4 27.8 19.4 27.8Z"/><path transform="translate(90)" d="M3.2 21.4H11.4V26.2C14.2 22.4 18.3 20.5 23.6 20.5C33.3 20.5 40.4 28.1 40.4 38.8C40.4 49.8 33.3 56.9 23.6 56.9C18.6 56.9 14.7 55.2 11.5 51.7V69.5H3.2Z M21.9 27.8C15.6 27.8 11.2 32.3 11.2 38.9C11.2 45.5 15.6 49.8 21.9 49.8C28 49.8 32.1 45.5 32.1 38.9C32.1 32.2 28 27.8 21.9 27.8Z"/><path transform="translate(133.2)" d="M36.7 41.5H9.2C10.2 47 14.1 50.3 20.1 50.3C24.6 50.3 28 48.8 30.4 45.8L36 49.6C32 54.6 26.7 56.9 19.7 56.9C8.4 56.9 .8 49.7 .8 38.9C.8 28.2 8.4 20.5 19 20.5C29.3 20.5 36.8 27.8 36.8 38.6C36.8 39.8 36.8 40.7 36.7 41.5Z M9.3 35.5H28.8C27.8 29.9 24.6 27.1 19.2 27.1C13.8 27.1 10.3 30.1 9.3 35.5Z"/></g>
+  </g>
+</svg>

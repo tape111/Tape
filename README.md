@@ -1,63 +1,95 @@
-# Tape 1.0.0
+<p align="center">
+  <img src="assets/readme/tape.svg" width="100%" alt="Tape">
+</p>
 
-简体中文 · [English](README.en.md) · [Apache-2.0](LICENSE) · [数据与隐私](docs/privacy.md)
+<p align="center">
+  <strong>让多个 AI 编程助手在同一个项目里协作。</strong>
+</p>
 
-**一个面向 Windows 的多引擎编码工作台。** 用直聊完成单项任务，用统筹分派实现与评审，用会议比较方案并收敛结论。Antigravity、Codex、DeepSeek Harness 和 OpenCode 可接入。Claude Agent 已有接入入口，真实账户下的端到端验证待完成。
+<p align="center">
+  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe"><img src="assets/readme/setup-zh.svg" width="156" height="38" alt="下载 Windows 安装版"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip"><img src="assets/readme/portable-zh.svg" width="118" height="38" alt="下载便携版 ZIP"></a>
+</p>
 
-[详细使用手册](docs/guide.md) · [English user guide](docs/guide.en.md) · [Windows 发布说明](docs/windows-release.md)
+<p align="center">
+  <a href="https://github.com/tape111/Tape/releases/tag/v1.0.0">v1.0.0 · x64</a> &nbsp;·&nbsp;
+  <a href="docs/guide.md">使用手册</a> &nbsp;·&nbsp;
+  <a href="README.en.md" lang="en">English</a>
+</p>
 
-![Tape 的统筹界面。主代理单独显示，六个子任务按两行三列排列。实机截图使用示例数据。](assets/screens/lead-zh.webp)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/screens/lead-zh.webp">
+  <img src="assets/readme/modes-zh.webp" width="100%" alt="Tape 桌面演示。统筹将六条子轨排成两行三列，直聊追踪旧配置，会议比较迁移方案。">
+</picture>
 
-## Windows 安装
+<p align="center">
+  实机示例 · 原图
+  <a href="assets/screens/lead-zh.webp">统筹</a> &nbsp;·&nbsp;
+  <a href="assets/screens/chat-zh.webp">直聊</a> &nbsp;·&nbsp;
+  <a href="assets/screens/meeting-zh.webp">会议</a>
+</p>
 
-如已在 [GitHub Releases](https://github.com/tape111/Tape/releases) 发布，可下载并运行 `Tape-1.0.0-win-x64-setup.exe`，从桌面快捷方式打开 Tape。使用便携版时，解压后运行 `Tape.exe`。首次打开可按引导检测引擎并选择要导入的会话。
+## 一个项目，三种工作方式
 
-### 卸载
+升级设置文件时，怎样保留老用户的偏好？你可以先用一个模型查清现状，再邀请其他模型讨论，最后分工实现。每种模式也能单独使用。
 
-先从系统托盘退出 Tape。安装版可在 Windows 的 **设置 → 应用 → 已安装的应用** 中卸载，也可运行安装目录中的 `Uninstall Tape.exe`。便携版只需移除解压目录。两种方式都默认保留对话和工作区。详见 [卸载与资料说明](docs/UNINSTALL.txt)。
+### 直聊 · 找到问题
 
-## 从源码启动
+> 旧配置没有版本号，启动时会走哪个分支？
 
-准备 Windows、Git、Node.js 22.13 或更新版本，以及至少一个受支持的引擎。在源码目录打开 PowerShell。
+选一个引擎，沿回答里的文件路径核对读取逻辑。需要修改时，在同一条对话里继续，展开文件差异和测试回执。
 
-~~~powershell
+### 会议 · 比较方案
+
+> 启动时迁移，还是首次保存时迁移？如果写到一半断电呢？
+
+让几个模型先独立盲评，再用 `@` 追问有分歧的成员。会议只读。达成共识后，把纪要带入统筹草稿，确认范围再发送。
+
+### 统筹 · 并行交付
+
+> 分开处理兼容读取、边界检查、测试和回滚。构建通过后再交叉评审。
+
+主代理按依赖派发任务。子代理可以沿用主代理的引擎，也能换用其他引擎。模型和思考强度可以随对话保存，或只改这一次。点开子轨查看执行细节，失败时可以单独重试。
+
+## 第一次使用
+
+1. **安装后选项目。** 推荐 [Windows x64 安装版](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe)（117 MiB）。使用[便携版](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip)（149 MiB）时，完整解压后运行 `Tape.exe`。两个版本默认共用本机资料。
+2. **接入一个引擎。** 在向导或 **设置 → 引擎与账户** 中检测已安装的客户端，选择一个可用账户登录。首次可以跳过历史导入，之后再按项目挑选对话。
+3. **用直聊做一次只读检查。** 确认顶部工作区，保留「要审批」，复制下面这段话。
+
+> 找出这个项目的启动入口和测试命令，给出对应的文件路径和判断依据。先不改文件，也不执行命令。
+
+支持接入 **Codex、Antigravity、DeepSeek Harness（DSH）和 OpenCode**。**Claude Agent 已接入，真实账户下的推理、审批和历史导入仍待验证。** 可选模型、额度和费用取决于各服务商及你的账户。[查看接入要求](docs/guide.md#连接引擎与登录)
+
+安装程序尚未使用 Windows 代码签名证书。[文件校验值](https://github.com/tape111/Tape/releases/download/v1.0.0/SHA256SUMS.txt) · [安装与卸载说明](docs/UNINSTALL.txt)
+
+## 账户与项目数据
+
+- **本机资料。** Tape 在本机分别保存引擎配置。默认资料目录 `%APPDATA%\Tape` 可能含登录令牌和对话，请勿上传或分享。卸载会保留这些资料和工作区。[数据与隐私](docs/privacy.md)
+- **在线调用。** 问题、附件、代码片段和工具输出可能发送给参与任务的服务商。只读限制文件改动，模型仍会收到上下文。开会、派发子任务或使用 AI 审核前，请核对参与的引擎。
+- **审批范围。** 首次试用建议保留「要审批」。部分工作区操作可以直接执行。遇到审批请求时，先核对文件范围、命令和工作目录。[了解权限与审批](docs/guide.md#权限审批与执行)
+
+<details>
+<summary><strong>从源码运行、测试和预览网站</strong></summary>
+
+在 Windows 上准备 Git 和 Node.js 22.13 或更高版本。在仓库根目录打开 PowerShell。
+
+```powershell
 npm.cmd ci
 npm.cmd start
-~~~
+```
 
-打开 **设置 → 引擎与账户**，检测并启用所需客户端，再使用 **在 Tape 登录**。选好项目目录后，先用直聊发一条只读请求。
+- `npm.cmd run dev` 启动开发环境。
+- `npm.cmd run verify` 运行类型检查、构建和测试。
+- `npm.cmd run docs:preview` 在 `http://127.0.0.1:4182/` 预览双语网站和手册。
+- `npm.cmd run docs:build` 生成本地网站到 `dist-pages`。
 
-## 常用操作
+[引擎与调度](src/core) · [桌面界面](src/renderer) · [Windows 发布说明](docs/windows-release.md)
 
-| 我想要 | 入口 |
-| --- | --- |
-| 让一个引擎定位问题或改一处文件 | 直聊 |
-| 并行安排实现、验证和只读评审 | 统筹 · 运行轨道 |
-| 先比较技术路线 | 会议，可使用 `@` 点名并引用回复 |
-| 检查改动和构建结果 | 审批卡、执行回执、已编辑文件和 Git Diff |
-| 接续其他客户端的工作 | 设置中的已有对话导入，以 Tape 副本继续 |
+</details>
 
-Tape 为各引擎使用独立的运行数据目录，项目记忆保存在应用数据中。手册包含审批复用、途中引导、历史导入、上下文、定时任务和运行诊断。
+## 参与项目
 
-## 参与开发
+欢迎提交可复现的 [Issue](https://github.com/tape111/Tape/issues) 或小范围改进。请注明 Windows 版本、涉及的引擎和验证步骤，并移除敏感信息。安全问题请按[安全说明](SECURITY.md)私下报告。
 
-欢迎提交小范围、可复现的改进。提交前请运行下方的验证命令，并说明实际验证过的引擎和 Windows 版本。反馈普通问题时，请将复现步骤和已脱敏的错误信息写进 [Issues](https://github.com/tape111/Tape/issues)。请勿公开登录链接、密钥、会话或完整日志。安全问题请参阅 [安全说明](SECURITY.md)。
-
-Tape 自有源码采用 [Apache License 2.0](LICENSE)，归属说明见 [NOTICE](NOTICE)。第三方组件保留各自的许可证。使用外部引擎仍需遵守对应服务条款，模型调用可能产生费用。
-
-## 预览项目网页
-
-~~~powershell
-npm.cmd run docs:preview
-~~~
-
-在本机打开 [Tape 主页](http://127.0.0.1:4182/)。`npm.cmd run docs:build` 会把双语主页、手册与公开图片构建到 `dist-pages`。默认构建本地预览，使用本地资源。只有手动触发 Pages 工作流才会部署。发布操作见 [Windows 发布说明](docs/windows-release.md)。
-
-## 开发与检查
-
-~~~powershell
-npm.cmd run dev
-npm.cmd run verify
-~~~
-
-桌面端使用 Electron、React 和 TypeScript。调度和引擎适配位于 [src/core](src/core)，桌面界面位于 [src/renderer](src/renderer)。
+Tape 自有源码采用 [Apache-2.0](LICENSE) 许可，归属说明见 [NOTICE](NOTICE)。第三方组件与外部服务适用各自的许可和条款。
