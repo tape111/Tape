@@ -17,17 +17,24 @@
   <a href="README.md" lang="zh-CN">中文</a>
 </p>
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/screens/lead-en.webp">
-  <img src="assets/readme/modes-en.webp" width="100%" alt="Tape on Windows. Lead shows six tracks in two rows, Chat traces settings, and Meeting compares migration plans.">
-</picture>
+<p align="center"><sub>Sample project · Select a mode, then click its image for the full size</sub></p>
 
-<p align="center">
-  Sample UI ·
-  <a href="assets/screens/lead-en.webp">Lead</a> &nbsp;·&nbsp;
-  <a href="assets/screens/chat-en.webp">Chat</a> &nbsp;·&nbsp;
-  <a href="assets/screens/meeting-en.webp">Meeting</a>
-</p>
+<details name="tape-screens-en">
+  <summary><strong>Chat</strong> &nbsp;·&nbsp; Trace the settings loader</summary>
+  <p><a href="assets/screens/chat-en.webp"><img src="assets/screens/chat-en.webp" width="100%" alt="Chat shows the settings loader, changed files and test results"></a></p>
+</details>
+
+<details name="tape-screens-en">
+  <summary><strong>Meeting</strong> &nbsp;·&nbsp; Compare two approaches</summary>
+  <p><a href="assets/screens/meeting-en.webp"><img src="assets/screens/meeting-en.webp" width="100%" alt="Three engines compare migration options in Meeting and the host records their decision"></a></p>
+</details>
+
+<details name="tape-screens-en" open>
+  <summary><strong>Lead</strong> &nbsp;·&nbsp; Follow six worker tracks</summary>
+  <p><a href="assets/screens/lead-en.webp"><img src="assets/screens/lead-en.webp" width="100%" alt="Lead displays the main track and six worker tracks with their engines, tasks and status"></a></p>
+</details>
+
+<p align="center"><a href="assets/readme/modes-en.webp">View the animated walkthrough</a></p>
 
 ## Three ways to work
 

@@ -17,17 +17,24 @@
   <a href="README.en.md" lang="en">English</a>
 </p>
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/screens/lead-zh.webp">
-  <img src="assets/readme/modes-zh.webp" width="100%" alt="Tape 桌面演示。统筹将六条子轨排成两行三列，直聊追踪旧配置，会议比较迁移方案。">
-</picture>
+<p align="center"><sub>实机示例 · 点击模式切换，点击图片查看原图</sub></p>
 
-<p align="center">
-  实机示例 · 原图
-  <a href="assets/screens/lead-zh.webp">统筹</a> &nbsp;·&nbsp;
-  <a href="assets/screens/chat-zh.webp">直聊</a> &nbsp;·&nbsp;
-  <a href="assets/screens/meeting-zh.webp">会议</a>
-</p>
+<details name="tape-screens-zh">
+  <summary><strong>直聊</strong> &nbsp;·&nbsp; 追踪旧配置的读取逻辑</summary>
+  <p><a href="assets/screens/chat-zh.webp"><img src="assets/screens/chat-zh.webp" width="100%" alt="直聊中核对配置读取逻辑、文件差异和测试回执"></a></p>
+</details>
+
+<details name="tape-screens-zh">
+  <summary><strong>会议</strong> &nbsp;·&nbsp; 比较两种迁移方案</summary>
+  <p><a href="assets/screens/meeting-zh.webp"><img src="assets/screens/meeting-zh.webp" width="100%" alt="会议中的三个引擎讨论何时迁移，由主持人整理纪要"></a></p>
+</details>
+
+<details name="tape-screens-zh" open>
+  <summary><strong>统筹</strong> &nbsp;·&nbsp; 查看六条子任务轨道</summary>
+  <p><a href="assets/screens/lead-zh.webp"><img src="assets/screens/lead-zh.webp" width="100%" alt="统筹主轨和两行三列子轨，分别显示模型、任务与执行状态"></a></p>
+</details>
+
+<p align="center"><a href="assets/readme/modes-zh.webp">查看三种模式的轮播演示</a></p>
 
 ## 一个项目，三种工作方式
 
