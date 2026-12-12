@@ -96,7 +96,7 @@ export function computeCacheHitStats(usage?: TokenUsage): CacheHitStats {
 }
 
 /**
- * Computes context-window usage from real measured `inputTokens` and the known
+ * Computes context-window usage from the latest request and the known
  * model limit. Never fabricates a bar if inputTokens or model limit is unknown.
  */
 export function computeWindowUsage(
@@ -104,10 +104,8 @@ export function computeWindowUsage(
   agent: AgentId,
   model?: string,
 ): ContextWindowUsage {
-  const inputTokens =
-    typeof usage?.inputTokens === 'number' && Number.isFinite(usage.inputTokens) && usage.inputTokens > 0
-      ? Math.trunc(usage.inputTokens)
-      : null;
+  const latest = usage?.lastInputTokens ?? usage?.inputTokens;
+  const inputTokens = typeof latest === 'number' && Number.isFinite(latest) && latest > 0 ? Math.trunc(latest) : null;
   const { limitTokens } = estimateModelContextWindow(agent, model);
 
   if (inputTokens === null || limitTokens === null || limitTokens <= 0) {

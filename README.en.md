@@ -3,16 +3,18 @@
 </p>
 
 <p align="center">
-  <strong>Work with multiple AI coding assistants in one project.</strong>
+  <strong>Work with multiple AI coding assistants in one project.</strong><br>
+  Already signed in to your local client? <strong>No Tape account or second sign-in needed.</strong><br>
+  <a href="docs/guide.en.md#connect-an-engine">Use a local account or choose an isolated profile per engine</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe"><img src="assets/readme/setup-en.svg" width="156" height="38" alt="Download the Windows installer"></a>
-  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip"><img src="assets/readme/portable-en.svg" width="118" height="38" alt="Download the portable ZIP"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe"><img src="assets/readme/setup-en.svg" width="156" height="38" alt="Download the Windows installer"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip"><img src="assets/readme/portable-en.svg" width="118" height="38" alt="Download the portable ZIP"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/tag/v1.0.0">v1.0.0 · x64</a> &nbsp;·&nbsp;
+  <a href="https://github.com/tape111/Tape/releases/tag/v1.1.0">v1.1.0 · x64</a> &nbsp;·&nbsp;
   <a href="docs/guide.en.md">Guide</a> &nbsp;·&nbsp;
   <a href="README.md" lang="zh-CN">中文</a>
 </p>
@@ -60,19 +62,19 @@ The lead schedules tasks by dependency. Workers can use the lead’s engine or a
 
 ## Get started
 
-1. **Install Tape and pick a project.** Choose the [Windows x64 installer](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe) (117 MiB) or extract the entire [portable ZIP](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip) (149 MiB) and run `Tape.exe`. Both editions use the same local profile by default.
-2. **Connect one engine.** Detect installed clients in the setup guide or **Settings → Engines & accounts**. Sign in to one engine. You can skip history import and select individual chats by project later.
+1. **Install Tape and pick a project.** Choose the [Windows x64 installer](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe) or extract the entire [portable ZIP](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip) and run `Tape.exe`. Both editions use the same local profile by default.
+2. **Use your existing sign-in.** Detect and enable one engine in setup. Fresh installs default to your local account. You can skip history import. To switch after an upgrade, go to **Settings → Engines & accounts → Connection mode**, select **Local account (recommended)**, save and click **Check connection**.
 3. **Start with a read-only request in Chat.** Check the workspace in the header, keep **Ask when needed** and try the prompt below.
 
 > Find this project’s entry point and test command. Give me file paths and evidence. Leave files unchanged and do not run commands yet.
 
 Tape connects to **Codex, Antigravity, DeepSeek Harness (DSH) and OpenCode**. **Claude Agent is integrated, with real-account verification still pending for inference, approvals and history import.** Models, quotas and fees depend on your provider and account. [Connection requirements](docs/guide.en.md#connect-an-engine)
 
-The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape111/Tape/releases/download/v1.0.0/SHA256SUMS.txt) · [Installation and removal](docs/UNINSTALL.txt)
+The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape111/Tape/releases/download/v1.1.0/SHA256SUMS.txt) · [Installation and removal](docs/UNINSTALL.txt)
 
 ## Accounts and project data
 
-- **Local storage.** Tape keeps separate engine profiles on your computer. The default `%APPDATA%\Tape` directory can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy (中文)](docs/privacy.md)
+- **Local storage.** Local accounts can share history and settings with the original client. Choose an isolated Tape profile to keep them separate. `%APPDATA%\Tape` can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy](docs/privacy.md#data-and-privacy)
 - **Online requests.** Prompts, attachments, code snippets and tool output may reach participating providers. Read-only mode still sends context. Check which engines are involved before a meeting, delegation or AI review.
 - **Approvals.** Start with **Ask when needed**. Some workspace operations can run automatically. When a request appears, check the proposed files, command and working directory. [Permissions and approvals](docs/guide.en.md#permissions-and-approvals)
 

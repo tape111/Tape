@@ -23,6 +23,7 @@ export function PlatformSetup({ workspace, detect, probe, onImported, onSignInCo
   const { t } = useLocale();
   const ui = useUiCopy();
   const [results, setResults] = useState<HealthProbeResult[]>([]);
+  const [localAgents, setLocalAgents] = useState<AgentId[]>([]);
   const [threads, setThreads] = useState<ExternalAgentThread[]>([]);
   const [agent, setAgent] = useState<AgentId | ''>('');
   const [query, setQuery] = useState('');
@@ -92,7 +93,8 @@ export function PlatformSetup({ workspace, detect, probe, onImported, onSignInCo
     setStatus('');
     try {
       if (setup) {
-        await detect();
+        const detected = await detect();
+        setLocalAgents(AGENT_IDS.filter(id => detected.engines[id].connectionMode === 'local'));
         setResults(await Promise.all(AGENT_IDS.map(async (id) => {
           try { return await probe(id); }
           catch (error) { return { agent: id, ok: false, detail: (error as Error).message }; }
@@ -162,7 +164,7 @@ export function PlatformSetup({ workspace, detect, probe, onImported, onSignInCo
             waiting.includes(result.agent) && result.authStatus !== 'credential-stored'
             ? t('等待登录确认', 'Waiting for sign-in')
             : result.authStatus === 'credential-stored'
-            ? result.agent === 'claude' ? t('密钥已配置', 'API key configured')
+            ? result.agent === 'claude' && !localAgents.includes(result.agent) ? t('密钥已配置', 'API key configured')
               : result.agent === 'opencode' ? t('已连接提供商', 'Provider connected') : t('已登录', 'Signed in')
             : result.ok && result.authStatus === 'signed-out'
             ? t('接口可用，未连接提供商', 'Interface ready · no provider connected')
@@ -170,10 +172,13 @@ export function PlatformSetup({ workspace, detect, probe, onImported, onSignInCo
             ? t('接口可用', 'Interface ready')
             : result.authStatus === 'signed-out' ? t('需要登录', 'Sign-in required')
             : result.path ? t('需要检查', 'Needs attention') : t('未检测到', 'Unavailable')}
+            {' · '}{localAgents.includes(result.agent) ? t('本机账号', 'Local account') : t('Tape 独立环境', 'Isolated Tape profile')}
             {result.version ? ' · ' + result.version : ''}</span>
-          {!result.ok && !waiting.includes(result.agent) && result.detail && <small>{ui(result.detail)}</small>}
+          {localAgents.includes(result.agent) && result.authStatus === 'signed-out'
+            ? <small>{t('请在本机客户端登录后重新检测。', 'Sign in through the local client, then check again.')}</small>
+            : !result.ok && !waiting.includes(result.agent) && result.detail && <small>{ui(result.detail)}</small>}
         </div>
-        {result.path && result.agent !== 'claude' && result.authStatus !== 'credential-stored' &&
+        {!localAgents.includes(result.agent) && result.path && result.agent !== 'claude' && result.authStatus !== 'credential-stored' &&
           <button type="button" className="hub-btn hub-btn--ghost" disabled={!!busy || !!openingSignIn}
             onClick={() => void openSignIn(result.agent)}>
             {result.agent === 'opencode'
@@ -262,7 +267,7 @@ export function PlatformSetup({ workspace, detect, probe, onImported, onSignInCo
     <p role="status" className="settings-center-hint">{status ||
       (busy === 'setup' ? t('正在检测本机平台…', 'Detecting local platforms…')
         : busy === 'history' ? t('正在查找已有对话…', 'Looking for existing chats…')
-          : t('检测已安装的代理，并复制历史对话。Tape 使用独立登录。', 'Detect installed agents and copy chat history. Tape uses its own sign-in.'))}</p>
+          : t('按各引擎已保存的接入方式检测。历史对话可单独选择复制。', 'Check each engine using its saved connection mode. Choose which chats to copy separately.'))}</p>
     {failures.length > 0 && <ul className="platform-setup-results">
       {failures.map((failure, index) => <li key={index}><strong>{failure.title}</strong><small>{ui(failure.detail)}</small></li>)}
     </ul>}

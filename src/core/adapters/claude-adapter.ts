@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import type { ManagedCliEngineConfig, TokenUsage } from '../../shared/types';
-import { engineProfileEnv, engineProfilePath } from '../engine-profile';
+import { engineRuntimeEnv, engineProfilePath } from '../engine-profile';
 import { readToolHint, WORKSPACE_TOOL, type WorkspaceToolEndpoint } from '../workspace-tool';
 import { nativeImageBlocks, wireObject, wireText } from '../native-turn';
 import type { NativeTurnIO, SpawnSpec } from '../runner';
@@ -50,13 +50,12 @@ export function claudeHasApiKey(): boolean {
 export function buildClaudeSpawnSpec(config: ManagedCliEngineConfig, input: ClaudeTurn, dataDir: string): SpawnSpec {
   const command = claudePath(config);
   if (!config.enabled || !command) throw new Error('请启用 Claude 并设置 Claude Code 可执行文件路径。');
-  if (!claudeHasApiKey()) throw new Error('Claude 需要 ANTHROPIC_API_KEY。设置后重启 Tape。');
+  const local = config.connectionMode === 'local';
+  if (!local && !claudeHasApiKey()) throw new Error('Claude 需要 ANTHROPIC_API_KEY。设置后重启 Tape。');
 
   const root = engineProfilePath(dataDir, 'claude');
-  const env = engineProfileEnv(dataDir, 'claude', Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-    !/^ANTHROPIC_/i.test(key))));
-  env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY?.trim();
-  env.CLAUDE_CONFIG_DIR = root;
+  const env = engineRuntimeEnv(dataDir, 'claude', config);
+  if (!local) env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY?.trim();
   env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1';
 
   // Earlier releases of bare mode still start background features.
@@ -69,7 +68,7 @@ export function buildClaudeSpawnSpec(config: ManagedCliEngineConfig, input: Clau
   const endpoint = input.workspaceTool;
   const mcpServers = endpoint ? { tape: { type: endpoint.type, url: endpoint.url, headers: endpoint.headers } } : {};
   const args = [
-    '--bare', '--restricted', '--print', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json',
+    ...(!local ? ['--bare'] : []), '--restricted', '--print', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json',
     '--include-partial-messages', '--setting-sources', '', '--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers }),
     '--tools', READ_TOOLS, '--allowedTools', input.workspaceTool ? READ_TOOLS + ',' + WORKSPACE_TOOL : READ_TOOLS,
     ...(!input.workspaceTool ? ['--disallowedTools', 'mcp__*'] : []),

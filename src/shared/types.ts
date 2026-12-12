@@ -44,7 +44,7 @@ export interface NativeToolApproval {
 }
 
 export type ApprovalActor =
-  | { channel: 'desktop' | 'ai' | 'workspace' | 'task' | 'rule' }
+  | { channel: 'desktop' | 'ai' | 'workspace' | 'task' | 'rule' | 'full-access' }
   | { channel: 'telegram'; userId: string; chatId: string };
 
 /** Deterministic or AI-guardian verdict attached to an approval request/audit. */
@@ -102,6 +102,8 @@ export interface ApprovalRequest {
   /** Present when this request was routed through the AI guardian. */
   aiReview?: AiApprovalReview;
   aiReviewPending?: boolean;
+  /** Supplied by the broker when the hard rules require a separate human decision. */
+  individualApproval?: boolean;
   /** Internal hint: only `ai-auto` sessions should invoke the auto reviewer. */
   aiAutoReview?: boolean;
   aiReviewer?: TaskReviewEngine;
@@ -184,6 +186,8 @@ export type FailureKind =
   | 'unknown';
 
 export interface TokenUsage {
+  /** Size of the latest request, when inputTokens covers multiple requests. */
+  lastInputTokens?: number;
   inputTokens?: number;
   outputTokens?: number;
   cachedInputTokens?: number;
@@ -277,7 +281,14 @@ export interface ExternalDiscoverySnapshot {
   refreshedAt: string;
 }
 
-export interface AntiEngineConfig {
+export type EngineConnectionMode = 'local' | 'isolated';
+
+interface EngineConnection {
+  /** Missing on pre-dual-mode installs, which always used Tape profiles. */
+  connectionMode?: EngineConnectionMode;
+}
+
+export interface AntiEngineConfig extends EngineConnection {
   enabled?: boolean;
   exePath: string;
   defaultModel: string;
@@ -288,7 +299,7 @@ export interface AntiEngineConfig {
   timeoutMs: number;
 }
 
-export interface CodexEngineConfig {
+export interface CodexEngineConfig extends EngineConnection {
   enabled?: boolean;
   exePath: string;
   autoDiscover: boolean;
@@ -301,7 +312,7 @@ export interface CodexEngineConfig {
   timeoutMs: number;
 }
 
-export interface DshEngineConfig {
+export interface DshEngineConfig extends EngineConnection {
   enabled?: boolean;
   exePath: string;
   cliPath: string;
@@ -314,7 +325,7 @@ export interface DshEngineConfig {
   timeoutMs: number;
 }
 
-export interface ManagedCliEngineConfig {
+export interface ManagedCliEngineConfig extends EngineConnection {
   enabled: boolean;
   exePath: string;
   defaultModel: string;
@@ -1092,6 +1103,7 @@ export interface ChatSession {
   /** Manual sidebar position; absent on legacy sessions. Lower values sort first. */
   sortOrder?: number;
   engineSessions: Partial<Record<AgentId, string>>;
+  engineSessionModes?: Partial<Record<AgentId, EngineConnectionMode>>;
   /** Active native bindings were created under a Tape-owned runtime profile. */
   engineProfileVersion?: 1;
   attachedExternalSessions?: Partial<Record<AgentId, string>>;
@@ -1170,6 +1182,7 @@ export interface EngineStatusSnapshot {
   lastError?: string;
   rateLimitUntil?: string;
   todayCalls: number;
+  todayUnreportedCalls?: number;
   todayInputTokens: number;
   todayOutputTokens: number;
   todayCachedTokens: number;

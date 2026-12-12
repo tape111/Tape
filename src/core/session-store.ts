@@ -4,6 +4,8 @@ import { existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type {
   AgentId,
+  AppConfig,
+  EngineConnectionMode,
   ChatMessage,
   ChatSession,
   ExternalImportMode,
@@ -451,11 +453,41 @@ export class SessionStore {
     return structuredClone(s);
   }
 
+  private readonly connectionModes: Partial<Record<AgentId, EngineConnectionMode>> = {};
+
+  /** Never resume a thread from a different account source. Keep the Tape
+   * transcript and imported copies intact, without bumping sidebar recency. */
+  setConnectionModes(engines: AppConfig['engines']): string[] {
+    const detached: string[] = [];
+    for (const agent of AGENT_IDS) {
+      this.connectionModes[agent] = engines[agent].connectionMode ?? 'isolated';
+    }
+    for (const session of this.cache.values()) {
+      let changed = false;
+      for (const agent of AGENT_IDS) {
+        const id = session.engineSessions?.[agent];
+        if (!id || (session.engineSessionModes?.[agent] ?? 'isolated') === this.connectionModes[agent]) continue;
+        delete session.engineSessions[agent];
+        if (session.engineSessionModes) delete session.engineSessionModes[agent];
+        if (session.threadSyncStates) delete session.threadSyncStates[id];
+        if (session.contextCursors) delete session.contextCursors[agent];
+        if (session.attachedExternalSessions) delete session.attachedExternalSessions[agent];
+        changed = true;
+      }
+      if (changed) {
+        detached.push(session.id);
+        writeJsonAtomic(this.fileOf(session.id), session);
+      }
+    }
+    return detached;
+  }
+
   setEngineSessionId(sessionId: string, agent: AgentId, engineSessionId: string): void {
     const s = this.cache.get(sessionId);
     if (!s || !engineSessionId) return;
     if (s.engineSessions[agent] === engineSessionId) return;
     s.engineSessions[agent] = engineSessionId;
+    (s.engineSessionModes ??= {})[agent] = this.connectionModes[agent] ?? 'isolated';
     s.updatedAt = nowIso();
     writeJsonAtomic(this.fileOf(s.id), s);
   }
@@ -667,6 +699,7 @@ export class SessionStore {
     if (!s) throw new Error(`Session not found: ${sessionId}`);
     const oldThreadId = s.engineSessions[agent];
     delete s.engineSessions[agent];
+    if (s.engineSessionModes) delete s.engineSessionModes[agent];
     if (oldThreadId && s.threadSyncStates) delete s.threadSyncStates[oldThreadId];
     if (s.attachedExternalSessions?.[agent] === oldThreadId && s.attachedExternalSessions) {
       delete s.attachedExternalSessions[agent];

@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import type { AgentId } from '../shared/agents';
+import type { EngineConnectionMode } from '../shared/types';
 
 export function engineProfilePath(dataDir: string, agent: AgentId): string {
   // Keep Claude's already isolated conversations in place on upgrade.
@@ -9,6 +11,77 @@ export function engineProfilePath(dataDir: string, agent: AgentId): string {
 }
 
 export const CODEX_PROFILE_OPTIONS = ['-c', 'cli_auth_credentials_store="file"'];
+
+interface Connection {
+  connectionMode?: EngineConnectionMode;
+  credentialEnv?: string[];
+}
+
+export function codexProfileOptions(config: Connection): string[] {
+  return config.connectionMode === 'local' ? [] : CODEX_PROFILE_OPTIONS;
+}
+
+/** Only Codex has a verified non-persistent task thread on the current transports. */
+export function canUseEphemeralThread(agent: AgentId, config: Connection): boolean {
+  return agent === 'codex' && config.connectionMode === 'local';
+}
+
+function localHome(env: NodeJS.ProcessEnv): string {
+  const home = process.platform === 'win32' ? env.USERPROFILE || env.HOME : env.HOME || env.USERPROFILE;
+  return home && isAbsolute(home) ? home : homedir();
+}
+
+/** Paths used for reading metadata. All Tape writers must still use engineProfilePath. */
+export function engineRuntimeHome(dataDir: string, agent: 'codex' | 'dsh', config: Connection,
+  env: NodeJS.ProcessEnv = process.env): string {
+  if (config.connectionMode !== 'local') return engineProfilePath(dataDir, agent);
+  const explicit = agent === 'codex' ? env.CODEX_HOME : env.DSH_HOME;
+  return explicit && isAbsolute(explicit) ? explicit : join(localHome(env), '.' + agent);
+}
+
+/** Launch only the selected vendor CLI in its own environment. Never move login
+ * files, inject the whole parent environment or use a local home for Tape writes. */
+export function engineRuntimeEnv(dataDir: string, agent: AgentId, config: Connection,
+  inherited: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env = engineProfileEnv(dataDir, agent, inherited, config.credentialEnv);
+  if (config.connectionMode !== 'local') return env;
+  const home = localHome(inherited);
+  env.USERPROFILE = home;
+  env.HOME = home;
+  for (const name of ['APPDATA','LOCALAPPDATA','XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_CACHE_HOME','XDG_STATE_HOME','XDG_CONFIG_DIRS']) {
+    const path = inherited[name];
+    if (path && isAbsolute(path)) env[name] = path;
+    else delete env[name];
+  }
+  switch (agent) {
+    case 'codex':
+    case 'dsh':
+      env[agent === 'codex' ? 'CODEX_HOME' : 'DSH_HOME'] = engineRuntimeHome(dataDir, agent, config, inherited);
+      break;
+    case 'anti':
+      delete env.AGY_CLI_FORCE_FILE_TOKEN_STORAGE;
+      delete env.AGY_ACP_FORCE_FILE_STORAGE;
+      delete env.GEMINI_CLI_HOME;
+      if (inherited.GEMINI_CLI_HOME && isAbsolute(inherited.GEMINI_CLI_HOME)) env.GEMINI_CLI_HOME = inherited.GEMINI_CLI_HOME;
+      break;
+    case 'opencode':
+      // Account storage lives with the vendor DB. The launch policy file must
+      // never be written into the user's OpenCode configuration directory.
+      delete env.OPENCODE_DB;
+      if (inherited.OPENCODE_DB && isAbsolute(inherited.OPENCODE_DB)) env.OPENCODE_DB = inherited.OPENCODE_DB;
+      env.OPENCODE_CONFIG_DIR = join(engineProfilePath(dataDir, agent), 'local-launch', 'opencode');
+      env.XDG_CONFIG_HOME = join(engineProfilePath(dataDir, agent), 'local-launch');
+      mkdirSync(env.OPENCODE_CONFIG_DIR, { recursive: true });
+      break;
+    case 'claude':
+      // Local means the CLI's own login. Do not silently override it with a paid API key.
+      for (const key of Object.keys(env)) if (key.toUpperCase() === 'ANTHROPIC_API_KEY') delete env[key];
+      delete env.CLAUDE_CONFIG_DIR;
+      if (inherited.CLAUDE_CONFIG_DIR && isAbsolute(inherited.CLAUDE_CONFIG_DIR)) env.CLAUDE_CONFIG_DIR = inherited.CLAUDE_CONFIG_DIR;
+      break;
+  }
+  return env;
+}
 
 const runtimeEnvironment = new Set([
   'PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'COMSPEC', 'OS',

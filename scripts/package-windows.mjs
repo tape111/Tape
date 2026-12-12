@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveElectronRuntime } from './electron-runtime.mjs';
 import { thirdPartyNotices } from './third-party.mjs';
 import { listDesktopPayload } from './package-payload.mjs';
+import { verifyTapeResources, writeTapeResources } from './windows-resources.mjs';
 import { readFile } from 'node:fs/promises';
 
 if (process.platform !== 'win32') throw new Error('Run this packaging command on Windows.');
@@ -22,8 +23,11 @@ if (basename(runtime.executable).toLowerCase() !== 'tape.exe') {
   renameSync(join(destination, basename(runtime.executable)), join(destination, 'Tape.exe'));
 }
 const resourceEditor = process.env.TAPE_RCEDIT_EXECUTABLE?.trim();
+const executable = join(destination, 'Tape.exe');
+const icon = join(root, 'assets', 'tape.ico');
+const ico = await readFile(icon);
 if (resourceEditor) {
-  const result = spawnSync(resourceEditor, [join(destination, 'Tape.exe'), '--set-icon', join(root, 'assets', 'tape.ico'),
+  const result = spawnSync(resourceEditor, [executable, '--set-icon', icon,
     '--set-version-string', 'ProductName', 'Tape', '--set-version-string', 'FileDescription', 'Tape',
     '--set-version-string', 'InternalName', 'Tape', '--set-version-string', 'OriginalFilename', 'Tape.exe',
     '--set-file-version', app.version, '--set-product-version', app.version],
@@ -31,7 +35,10 @@ if (resourceEditor) {
   if (result.status !== 0) {
     throw new Error('Could not write Tape executable resources: ' + (result.error?.message || result.stderr || result.status));
   }
+} else {
+  writeTapeResources(executable, ico, app.version);
 }
+verifyTapeResources(executable, ico);
 // Electron ships its own LICENSE at the distribution root.
 cpSync(join(root, 'LICENSE'), join(destination, 'LICENSE-Tape.txt'));
 cpSync(join(root, 'NOTICE'), join(destination, 'NOTICE-Tape.txt'));

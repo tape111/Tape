@@ -983,6 +983,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
 
             {engines.map((eng) => {
+              const tokenCount = (n: number) => eng.todayCalls > 0 && eng.todayUnreportedCalls === eng.todayCalls ? '—' : n.toLocaleString();
               const todayCache = computeCacheHitStats({
                 inputTokens: eng.todayInputTokens,
                 cachedInputTokens: eng.todayCachedTokens,
@@ -1010,16 +1011,17 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div className="aux-kv-grid">
                   <div>
                     {ui("今日调用")}{' '}<span className="aux-val">{eng.todayCalls}</span>
+                    {!!eng.todayUnreportedCalls && <small> · {ui('用量未上报 {0} 次', eng.todayUnreportedCalls)}</small>}
                   </div>
                   <div>
-                    {ui("输入")}{' '}<span className="aux-val">{eng.todayInputTokens.toLocaleString()}</span>
+                    {ui("输入")}{' '}<span className="aux-val">{tokenCount(eng.todayInputTokens)}</span>
                   </div>
                   <div>
-                    {ui("缓存")}{' '}<span className="aux-val">{eng.todayCachedTokens.toLocaleString()}</span>
+                    {ui("缓存")}{' '}<span className="aux-val">{tokenCount(eng.todayCachedTokens)}</span>
                     <CacheHitBadge stats={todayCache} />
                   </div>
                   <div>
-                    {ui("输出")}{' '}<span className="aux-val">{eng.todayOutputTokens.toLocaleString()}</span>
+                    {ui("输出")}{' '}<span className="aux-val">{tokenCount(eng.todayOutputTokens)}</span>
                   </div>
                   <div>
                     {ui("运行中")}{' '}<span className="aux-val">{eng.activeJobs}</span>

@@ -288,10 +288,11 @@ export class ApprovalBroker {
           (Boolean(taskCommand.recipeFingerprint) || (workspacePreapproved && taskCommand.writeScopes.length === 0))
       : operationKeys.length > 0 && request.risk === 'low';
     const hardStop = checkHardApprovalRedlines(request).matched;
+    if (hardStop) request.individualApproval = true;
     if (!hardStop && !conversationMode && (taskApproved || ((taskPreapproved || workspacePreapproved) && taskOperationAllowed))) {
       const decision = taskApproved ? 'allow_session' : 'allow_once';
       const audits = this.record(request, decision, undefined, undefined, this.state.rules, {
-        actor: { channel: workspacePreapproved ? 'workspace' : 'task' },
+        actor: { channel: !taskApproved && workspacePreapproved ? 'workspace' : 'task' },
       });
       this.notify(this.events.onResolved, audits.audit, request, audits.followUpAudit);
       return { decision, ...structuredClone(audits) };
@@ -385,7 +386,7 @@ export class ApprovalBroker {
   private recordFullAccessApproval(request: ApprovalRequest): ApprovalAudits & { decision: 'allow_once' } {
     const decision = 'allow_once';
     const audits = this.record(request, decision, 'Full access authorized for this chat / 当前会话已授权完全权限',
-      undefined, this.state.rules, { actor: { channel: 'desktop' }, includeFollowUpCommand: Boolean(request.details.followUpCommand) });
+      undefined, this.state.rules, { actor: { channel: 'full-access' }, includeFollowUpCommand: Boolean(request.details.followUpCommand) });
     return { decision, ...structuredClone(audits) };
   }
 

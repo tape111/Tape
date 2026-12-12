@@ -3,16 +3,18 @@
 </p>
 
 <p align="center">
-  <strong>让多个 AI 编程助手在同一个项目里协作。</strong>
+  <strong>让多个 AI 编程助手在同一个项目里协作。</strong><br>
+  已在本机客户端登录？<strong>无需注册 Tape 账号，也不用重复登录。</strong><br>
+  <a href="docs/guide.md#连接引擎与登录">沿用本机账号</a> &nbsp;·&nbsp; <a href="docs/guide.md#连接引擎与登录">为指定引擎使用独立环境</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe"><img src="assets/readme/setup-zh.svg" width="156" height="38" alt="下载 Windows 安装版"></a>
-  <a href="https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip"><img src="assets/readme/portable-zh.svg" width="118" height="38" alt="下载便携版 ZIP"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe"><img src="assets/readme/setup-zh.svg" width="156" height="38" alt="下载 Windows 安装版"></a>
+  <a href="https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip"><img src="assets/readme/portable-zh.svg" width="118" height="38" alt="下载便携版 ZIP"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tape111/Tape/releases/tag/v1.0.0">v1.0.0 · x64</a> &nbsp;·&nbsp;
+  <a href="https://github.com/tape111/Tape/releases/tag/v1.1.0">v1.1.0 · x64</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">使用手册</a> &nbsp;·&nbsp;
   <a href="README.en.md" lang="en">English</a>
 </p>
@@ -60,19 +62,19 @@
 
 ## 第一次使用
 
-1. **安装后选项目。** 推荐 [Windows x64 安装版](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-setup.exe)（117 MiB）。使用[便携版](https://github.com/tape111/Tape/releases/download/v1.0.0/Tape-1.0.0-win-x64-portable.zip)（149 MiB）时，完整解压后运行 `Tape.exe`。两个版本默认共用本机资料。
-2. **接入一个引擎。** 在向导或 **设置 → 引擎与账户** 中检测已安装的客户端，选择一个可用账户登录。首次可以跳过历史导入，之后再按项目挑选对话。
+1. **安装后选项目。** 推荐 [Windows x64 安装版](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-setup.exe)。使用[便携版](https://github.com/tape111/Tape/releases/download/v1.1.0/Tape-1.1.0-win-x64-portable.zip)时，完整解压后运行 `Tape.exe`。两个版本默认共用本机资料。
+2. **直接用已登录的客户端。** 在向导中检测并启用一个引擎。新安装默认选「本机账号」，可跳过历史导入。升级后若要改用本机账号，打开 **设置 → 引擎与账户 → 接入方式**，选择 **本机账号（推荐）**，保存后点 **检测连接**。
 3. **用直聊做一次只读检查。** 确认顶部工作区，保留「要审批」，复制下面这段话。
 
 > 找出这个项目的启动入口和测试命令，给出对应的文件路径和判断依据。先不改文件，也不执行命令。
 
 支持接入 **Codex、Antigravity、DeepSeek Harness（DSH）和 OpenCode**。**Claude Agent 已接入，真实账户下的推理、审批和历史导入仍待验证。** 可选模型、额度和费用取决于各服务商及你的账户。[查看接入要求](docs/guide.md#连接引擎与登录)
 
-安装程序尚未使用 Windows 代码签名证书。[文件校验值](https://github.com/tape111/Tape/releases/download/v1.0.0/SHA256SUMS.txt) · [安装与卸载说明](docs/UNINSTALL.txt)
+安装程序尚未使用 Windows 代码签名证书。[文件校验值](https://github.com/tape111/Tape/releases/download/v1.1.0/SHA256SUMS.txt) · [安装与卸载说明](docs/UNINSTALL.txt)
 
 ## 账户与项目数据
 
-- **本机资料。** Tape 在本机分别保存引擎配置。默认资料目录 `%APPDATA%\Tape` 可能含登录令牌和对话，请勿上传或分享。卸载会保留这些资料和工作区。[数据与隐私](docs/privacy.md)
+- **本机资料。** 本机账号模式可能与原客户端共用历史和设置。需要分开保存时选择 Tape 独立环境。`%APPDATA%\Tape` 可能含登录令牌和对话，请勿上传或分享。卸载会保留这些资料和工作区。[数据与隐私](docs/privacy.md)
 - **在线调用。** 问题、附件、代码片段和工具输出可能发送给参与任务的服务商。只读限制文件改动，模型仍会收到上下文。开会、派发子任务或使用 AI 审核前，请核对参与的引擎。
 - **审批范围。** 首次试用建议保留「要审批」。部分工作区操作可以直接执行。遇到审批请求时，先核对文件范围、命令和工作目录。[了解权限与审批](docs/guide.md#权限审批与执行)
 

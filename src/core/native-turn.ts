@@ -1,5 +1,6 @@
 import { providerFailure } from '../shared/provider-notice';
 import { TAPE_VERSION } from '../shared/version';
+import type { TokenUsage } from '../shared/types';
 import { readFileSync } from 'node:fs';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { CODEX_IMAGE_GENERATION } from '../shared/artifact-kind';
@@ -140,7 +141,37 @@ export function jsonRpcTurn(io: NativeTurnIO, configure: (rpc: {
   };
 }
 
+const count = (n: unknown): number | undefined => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+
+// App-server reports a thread lifetime total and the last individual inference.
+// Never charge previous turns, including the snapshot replayed on thread/resume.
+function codexTurnMeter() {
+  let previous: WireObject | undefined;
+  const usage: TokenUsage = {};
+  return (snapshot: WireObject): TokenUsage | undefined => {
+    const last = wireObject(snapshot.last);
+    const total = wireObject(snapshot.total);
+    const cursor = count(total.totalTokens);
+    const prior = count(previous?.totalTokens);
+    if (cursor !== undefined && prior !== undefined && cursor <= prior) return;
+    if (count(last.inputTokens) === undefined && count(last.outputTokens) === undefined) return;
+    for (const key of ['inputTokens', 'outputTokens', 'cachedInputTokens', 'reasoningOutputTokens'] as const) {
+      const before = count(previous?.[key]);
+      const after = count(total[key]);
+      const delta = before !== undefined && after !== undefined && after >= before ? after - before : count(last[key]);
+      const field = key === 'reasoningOutputTokens' ? 'thinkingTokens' : key;
+      if (delta !== undefined) usage[field] = (usage[field] ?? 0) + delta;
+    }
+    previous = total;
+    usage.lastInputTokens = count(last.inputTokens);
+    usage.totalTokens = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
+    return { ...usage };
+  };
+}
+
 interface CodexTurn {
+  threadName?: string;
+  ephemeral?: boolean;
   workspaceRead?: (args: WireObject, signal: AbortSignal) => {text: string; failed: boolean};
   cwd: string;
   prompt: string;
@@ -170,6 +201,7 @@ export function codexNativeTurn(io: NativeTurnIO, input: CodexTurn): NativeTurnC
   return jsonRpcTurn(io, (rpc) => {
     let threadId = '';
     let turnId = '';
+    const measure = codexTurnMeter();
     let dynamicRead = !!input.workspaceRead && !input.threadId;
     let remainingReads = 16;
     const streamedItems = new Set<string>();
@@ -186,6 +218,11 @@ export function codexNativeTurn(io: NativeTurnIO, input: CodexTurn): NativeTurnC
       if (turnId || !wireText(turn.id)) return;
       turnId = wireText(turn.id);
       io.emit({ type: 'turn.started', turn });
+      if (!input.threadId && !input.ephemeral && input.threadName?.trim()) {
+        // Cosmetic only, and only for a thread created here. Never retry a turn on a naming failure.
+        const name = redactText(input.threadName).replace(/\s+/g, ' ').trim().slice(0, 80);
+        void rpc.call('thread/name/set', { threadId, name }, 3000).catch(() => {});
+      }
       rpc.ready();
     };
     return {
@@ -194,6 +231,7 @@ export function codexNativeTurn(io: NativeTurnIO, input: CodexTurn): NativeTurnC
           ...(input.workspaceRead ? { capabilities: { experimentalApi: true } } : {}) });
         rpc.notify('initialized', {});
         const settings = {
+          ...(input.ephemeral && !input.threadId ? { ephemeral: true } : {}),
           cwd: input.cwd, approvalPolicy, sandbox, ...(input.model ? { model: input.model } : {}),
         };
         const start = async () => {
@@ -293,12 +331,9 @@ export function codexNativeTurn(io: NativeTurnIO, input: CodexTurn): NativeTurnC
             } });
           }
         }
-        if (method === 'thread/tokenUsage/updated') {
-          const usage = wireObject(wireObject(params.tokenUsage).last);
-          io.emit({ type: 'turn.completed', usage: {
-            input_tokens: usage.inputTokens, cached_input_tokens: usage.cachedInputTokens,
-            output_tokens: usage.outputTokens, reasoning_output_tokens: usage.reasoningOutputTokens,
-          } });
+        if (method === 'thread/tokenUsage/updated' && turnId) {
+          const usage = measure(wireObject(params.tokenUsage));
+          if (usage) io.emit({ type: 'native.usage', usage });
         }
         if (method === 'turn/completed') {
           const turn = wireObject(params.turn);
@@ -483,8 +518,21 @@ export function antigravityNativeTurn(io: NativeTurnIO, input: AcpTurn): NativeT
       rpc.finish(turnError ?? (unansweredPolicyFailure
         ? `Antigravity 权限被拦截${blockedRead ? `。操作：${redactText(blockedRead.command).slice(0, 500)}` : ''}。Tape 的只读策略未授权此原生工具操作，之后未收到处理结果。` : undefined));
     };
-    const callPrompt = (text: string, deadline: number, imagePaths?: string[]) =>
-      rpc.call('session/prompt', { sessionId, prompt: [{ type: 'text', text }, ...nativeImageBlocks(imagePaths)] }, deadline);
+    const accumulated: TokenUsage = {};
+    const callPrompt = async (text: string, deadline: number, imagePaths?: string[]) => {
+      const reply = await rpc.call('session/prompt', { sessionId, prompt: [{ type: 'text', text }, ...nativeImageBlocks(imagePaths)] }, deadline);
+      // ACP usage_update.used measures context occupancy. Only prompt receipts count as consumption.
+      const usage = wireObject(reply.usage);
+      let measured = false;
+      for (const key of ['inputTokens', 'outputTokens', 'cachedInputTokens', 'thinkingTokens', 'totalTokens'] as const) {
+        const amount = count(usage[key]);
+        if (amount === undefined) continue;
+        accumulated[key] = (accumulated[key] ?? 0) + amount;
+        measured = true;
+      }
+      if (measured) io.emit({ type: 'native.usage', usage: { ...accumulated, lastInputTokens: count(usage.inputTokens) } });
+      return reply;
+    };
     return {
       async start() {
         const hello = await rpc.call('initialize', {

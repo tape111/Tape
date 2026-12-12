@@ -408,6 +408,7 @@ if (gotLock) {
       }
     }
     manager = new EngineManager({
+      initialConnectionMode: isSmoke ? 'isolated' : 'local',
       appRoot, dataDir, defaultWorkspace, secretCipher: safeStorage, disableBackgroundServices: isSmoke,
     });
     registerIpc(manager);

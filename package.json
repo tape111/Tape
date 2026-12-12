@@ -1,6 +1,6 @@
 {
   "name": "agent-hub",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "author": "tape111",
   "license": "Apache-2.0",
@@ -13,6 +13,7 @@
   "main": "dist-electron/main.cjs",
   "scripts": {
     "build:electron": "node scripts/build-electron.mjs",
+    "build:plugin": "node scripts/build-host-plugin.mjs",
     "build:renderer": "vite build --configLoader runner",
     "build": "npm run build:electron && npm run build:renderer",
     "typecheck": "tsc --noEmit",
@@ -45,6 +46,7 @@
     "electron": "45.7.0",
     "esbuild": "^0.25.4",
     "esbuild-wasm": "0.25.12",
+    "resedit": "3.1.1",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
   },

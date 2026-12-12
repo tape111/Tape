@@ -93,6 +93,69 @@ test('Codex workspace reads are bound to the originating turn on new and resumed
   }
 });
 
+test('Codex counts every inference once across a resumed turn without charging prior history', async () => {
+  const s = simulate(codexNativeTurn, { cwd: '/workspace', prompt: 'question', threadId: 'same', threadName: 'Do not rename' });
+  try {
+    s.connection.start();
+    await s.reply('initialize', {});
+    await s.reply('thread/resume', { thread: { id: 'same' }, approvalPolicy: 'never', sandbox: { type: 'readOnly' } });
+    const report = (turnId, input, output, lifetimeInput, lifetimeOutput) => s.receive({
+      method: 'thread/tokenUsage/updated', params: { threadId: 'same', turnId, tokenUsage: {
+        last: { inputTokens: input, outputTokens: output, cachedInputTokens: 5, reasoningOutputTokens: 1 },
+        total: { inputTokens: lifetimeInput, outputTokens: lifetimeOutput, totalTokens: lifetimeInput + lifetimeOutput },
+      } },
+    });
+    report(undefined, 21862, 192, 80000, 800);
+    await s.reply('turn/start', { turn: { id: 'new' } });
+    assert.ok(!s.requests.some(r => r.method === 'thread/name/set'));
+    report('previous', 123, 5, 80000, 800);
+    report('new', 19770, 196, 99770, 996);
+    report('new', 19770, 196, 99770, 996);
+    report('new', 20022, 33, 119792, 1029);
+    report('new', 20107, 236, 139899, 1265);
+    const usage = s.events.filter(event => event.type === 'native.usage');
+    assert.equal(usage.length, 3);
+    assert.equal(usage[0].usage.totalTokens, 19966);
+    assert.deepEqual(usage.at(-1).usage, { inputTokens:59899, outputTokens:465, totalTokens:60364,
+      cachedInputTokens:15, thinkingTokens:3, lastInputTokens:20107 });
+  } finally { s.connection.close(); }
+});
+
+test('Only new durable Codex sessions receive a display name and a naming error never resends a turn', async () => {
+  for (const ephemeral of [false, true]) {
+    const s = simulate(codexNativeTurn, { cwd: '/workspace', prompt: 'internal protocol', threadName: 'Simple\ntitle', ephemeral });
+    try {
+      s.connection.start();
+      await s.reply('initialize', {});
+      await s.reply('thread/start', { thread: { id: 'new' }, approvalPolicy: 'never', sandbox: { type: 'readOnly' } });
+      await s.reply('turn/start', { turn: { id: 'active' } });
+      const request = s.requests.find(r => r.method === 'thread/name/set');
+      assert.equal(!!request,!ephemeral);
+      if (request) {
+        assert.equal(request.params.name,'Simple title');
+        s.receive({id:request.id,error:{code:-32601,message:'not supported'}});
+      }
+      await Promise.resolve();
+      assert.equal(s.requests.filter(r => r.method === 'turn/start').length,1);
+      assert.deepEqual(s.completion,[]);
+    } finally { s.connection.close(); }
+  }
+});
+
+test('Antigravity reports ACP prompt tokens without counting context occupancy as spend', async () => {
+  const s = simulate(antigravityNativeTurn, {cwd:'/workspace',prompt:'test'});
+  try {
+    s.connection.start();
+    await s.reply('initialize',{});
+    await s.reply('session/new',{sessionId:'acp'});
+    await s.reply('session/set_config_option',{});
+    s.receive({method:'session/update',params:{sessionId:'acp',update:{sessionUpdate:'usage_update',used:50000,size:100000}}});
+    assert.ok(!s.events.some(e => e.type === 'native.usage'));
+    await s.reply('session/prompt',{stopReason:'end_turn',usage:{inputTokens:12,outputTokens:3,totalTokens:15}});
+    assert.equal(s.events.find(e => e.type === 'native.usage').usage.totalTokens,15);
+  } finally { s.connection.close(); }
+});
+
 test('refreshing models includes OpenCode without needing to start a chat turn', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'tape-catalog-refresh-'));
   const manager = new EngineManager({ appRoot: root, dataDir: root, disableBackgroundServices: true });

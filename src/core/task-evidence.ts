@@ -8,6 +8,15 @@ export const workerOutcomeHint = [
 ].join(' ');
 
 const marker = /(?:^|\n)[ \t]*TAPE_OUTCOME=(PARTIAL|BLOCKED)[ \t]*$/;
+
+/** Only clear, standalone progress notices. A short result or a requested quotation is valid. */
+export function progressOnly(text: string, prompt = ''): boolean {
+  const line = text.trim().replace(/[.。…!！]+$/, '').trim();
+  if (!line || line.length > 85 || /[\r\n]/.test(line) || prompt.includes(line)) return false;
+  return /^(?:好的[，, ]*)?(?:我(?:会|将|来)?先|我(?:将|会|来)|(?:我)?(?:准备|正在|马上|即将|开始)(?:先)?)(?:检查|查看|核对|分析|读取|查询|测试|执行|运行|确认|排查|验证|处理|看一下|看看)(?:一下)?[^，,。.!！:：;；？?\n]{0,42}$/u.test(line) &&
+    !/(?:已|完成|结果|发现|成功|失败|报错|如下|存在|通过|没有|无法|不需要|建议|正常|异常|\d+\s*项)/.test(line) ||
+    /^(?:I(?:'ll| will| am going to)|I'm preparing to|Preparing to|Starting to) (?:first )?(?:check|inspect|review|read|verify|run|test|investigate)(?: [^.!?;:,\n]{1,48})?$/i.test(line);
+}
 const requiresBridge = (prompt: string) =>
   /workspace_action|checkPath|listDirectory/i.test(prompt) &&
   /(?:仅使用|必须使用|只允许|不要替代|不以其他工具|实际调用|验证.{0,10}(?:桥接|工具)|use only|must use|no fallback)/i.test(prompt) &&
@@ -27,6 +36,9 @@ export function assessWorker(worker: Pick<LeadSubtask,'prompt'|'toolEvents'|'tex
   const providerError = providerFailure(text);
   if (providerError && (worker.status === 'completed' || worker.status === 'failed')) {
     return { text, outcome: useful ? 'partial' as const : 'blocked' as const, reason: providerError };
+  }
+  if ((worker.status === 'completed' || worker.status === 'failed') && progressOnly(text, worker.prompt)) {
+    return { text, outcome: useful ? 'partial' as const : 'blocked' as const, reason: '引擎只返回了进度说明，缺少最终结果。' };
   }
   if (worker.status==='failed' && worker.failureKind==='approval_blocked') outcome=useful?'partial':'blocked';
   if (worker.status==='completed') {

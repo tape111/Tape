@@ -1,6 +1,8 @@
-# Tape 1.0.0 的 Windows 发行构建
+# Tape 1.1.0 的 Windows 发行构建
 
-在 Windows x64 上，使用 Node.js 22.13 或更新版本，按锁文件安装依赖并构建便携版。打包工具会核对 Electron 二进制的实际版本和架构。1.0.0 要求 Electron 45.7.0 x64。离线构建可以把 `TAPE_ELECTRON_EXECUTABLE` 设为已核验的 Electron 发行版可执行文件路径。将 `TAPE_RCEDIT_EXECUTABLE` 指向本机已安装的 rcedit 后，便携版可执行文件还会写入 Tape 图标和 Windows 版本信息。
+在 Windows x64 上，使用 Node.js 22.13 或更新版本，按锁文件安装依赖并构建便携版。打包工具会核对 Electron 二进制的实际版本和架构。1.1.0 要求 Electron 45.7.0 x64。离线构建可以把 `TAPE_ELECTRON_EXECUTABLE` 设为已核验的 Electron 发行版可执行文件路径。
+
+打包默认使用锁文件中的 resedit 写入 Tape 图标和 Windows 版本信息，也可用 `TAPE_RCEDIT_EXECUTABLE` 指定本机的 rcedit。两种方式都会回读程序的默认图标组和产品名，图标缺失、内容不符或产品名错误时打包失败。
 
 ~~~powershell
 npm.cmd ci
@@ -24,7 +26,7 @@ npm.cmd exec --yes --package=electron-builder@26.18.0 -- electron-builder --conf
 
 构建器通过 `Bin\makensis.exe` 直接执行 Windows 编译器，以保留版本资源参数中的引号。构建阶段还会启动一次临时程序来生成卸载器。生成的安装包位于 `dist-release/installer`。
 
-发行包包含 `Tape-1.0.0-win-x64-setup.exe`、便携 ZIP 和 SHA-256 校验文件。安装范围是当前 Windows 用户。用独立的测试资料目录验收首次启动、升级后的配置与会话、卸载后的数据保留。签名后重新生成校验文件，并从最终安装包完成一次启动验证。
+发行包包含 `Tape-1.1.0-win-x64-setup.exe`、便携 ZIP 和 SHA-256 校验文件。安装范围是当前 Windows 用户。用独立的测试资料目录验收首次启动、升级后的配置与会话、卸载后的数据保留。签名后重新生成校验文件，并从最终安装包完成一次启动验证。
 
 ## 本机暂存与更新清单
 
@@ -32,7 +34,7 @@ npm.cmd exec --yes --package=electron-builder@26.18.0 -- electron-builder --conf
 
 ~~~powershell
 & ./scripts/sign-release.ps1 -CheckOnly
-& ./scripts/sign-release.ps1 -ReleaseDir ./dist-release/Tape-1.0.0-20261212
+& ./scripts/sign-release.ps1 -ReleaseDir ./dist-release/Tape-1.1.0-20261212
 ~~~
 
 本机 CNG 密钥只用于签署更新清单。Windows 应用和安装程序的发布者身份需要另行配置 Authenticode 证书。正式分发前要确认密钥维护与轮换流程。更换签名公钥需要为旧版客户端安排迁移。
@@ -44,5 +46,5 @@ npm.cmd exec --yes --package=electron-builder@26.18.0 -- electron-builder --conf
 ## 发布确认后
 
 - 仅准备安装程序、便携 ZIP、`SHA256SUMS.txt` 和 `tape-update.json` 四个附件。不得包含验收日志、个人资料、测试工作区、凭据或本地历史。
-- 软件更新依赖 `v1.0.0` 标签和公开可读取的签名清单。先核对附件下载、签名、哈希与名称，再验证从已安装版升级并回退。离线验证只覆盖包和检查逻辑。
+- 软件更新依赖 `v1.1.0` 标签和公开可读取的签名清单。先核对附件下载、签名、哈希与名称，再验证从已安装版升级并回退。离线验证只覆盖包和检查逻辑。
 - `npm.cmd run docs:build` 默认构建本地预览，无下载链接。确认公开版本可用后，才将 `TAPE_PUBLISHED_VERSION` 设为和 package.json 一致的版本号重新构建。Pages 工作流仅支持手动触发。

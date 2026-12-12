@@ -9,7 +9,7 @@ import type {
   ApprovalRisk,
 } from '../../shared/types';
 import { formatAccessLabel } from '../../shared/approval-access';
-import { conversationReuseBlock } from '../../shared/approval-reuse';
+import { conversationReuseBlock, fileApprovalBatch } from '../../shared/approval-reuse';
 import { AGENT_META, AgentIcon } from './AgentIcon';
 import './ApprovalModal.css';
 
@@ -84,6 +84,7 @@ export function ApprovalModal({
   const [networkSelection, setNetworkSelection] = useState<Record<string, boolean>>({});
   const [skipCommands, setSkipCommands] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState(false);
+  const [batchFailure, setBatchFailure] = useState('');
   const [failure, setFailure] = useState<{ id: string; message: string }>();
   const resolving = useRef(false);
   const denyInputRef = useRef<HTMLInputElement>(null);
@@ -147,9 +148,31 @@ export function ApprovalModal({
     setDenyOpenFor((current) => (current === requestId ? undefined : requestId));
   }
 
+  async function resolveBatch(items: ApprovalRequest[]) {
+    if (resolving.current || pending || items.length < 2) return;
+    // Snapshot only the displayed IDs and paths. New requests never join a click in flight.
+    const snapshot = items.map(r => ({ id: r.id, approvedFilePaths: r.details.fileChanges!.map(f => f.path) }));
+    resolving.current = true;
+    setPending(true);
+    setBatchFailure('');
+    let completed = 0;
+    try {
+      for (const { id, approvedFilePaths } of snapshot) {
+        await onResolve(id, 'allow_once', undefined, { approvedFilePaths });
+        completed++;
+      }
+    } catch (cause) {
+      setBatchFailure(ui('已提交 {0} 项，后续审批已停止。', completed) + ' ' + errorMessage(cause, ui('审批提交失败，请重试。')));
+    } finally {
+      resolving.current = false;
+      setPending(false);
+    }
+  }
+
   async function resolve(decision: ApprovalDecision, reuseConversation = false) {
     const currentId = request?.id;
     if (!currentId || resolving.current || pending) return;
+    setBatchFailure('');
     if (decision !== 'deny' && allowDisabled) {
       setFailure({ id: currentId, message: '请至少勾选一项，或直接拒绝。' });
       return;
@@ -231,6 +254,9 @@ export function ApprovalModal({
     : risk === 'low' && includeFollowUp && followUp?.risk === 'medium' ? 'medium' : risk;
   const RiskIcon = displayedRisk === 'low' ? Shield : ShieldAlert;
   const guidanceOpen = denyOpenFor === request.id;
+  const batch = guidanceOpen ? [] : fileApprovalBatch(requests, request, taskSelection)
+    .filter(candidate => !guidance[candidate.id]?.trim());
+  const canBatch = batch.length > 1 && batch[0].id === request.id;
 
   return (
     <section
@@ -296,11 +322,12 @@ export function ApprovalModal({
       </header>
 
       <div className={`approval-dock-body${isFileEdit ? ' is-file-review' : ''}`}>
-        <p id={summaryId} className="approval-dock-summary">{ui(request.summary)}</p>
+        <p id={summaryId} className="approval-dock-summary">{canBatch
+          ? ui('同一轮共 {0} 项文件审批，可分别检查或一次批准。', batch.length) : ui(request.summary)}</p>
         {files?.length ? (
           <section className="approval-card-section" aria-label={ui('文件修改')}>
             <div className="approval-card-section-head">
-              <span><FileCode2 size={14} /> {ui('文件修改')}</span>
+              <span><FileCode2 size={14} /> {canBatch ? AGENT_META[agent].short : ui('文件修改')}</span>
               <span className="approval-card-selection">{selectedCount} / {files.length}</span>
             </div>
             {files.map((change) => (
@@ -322,6 +349,29 @@ export function ApprovalModal({
           </section>
         ) : null}
 
+        {canBatch && batch.slice(1).map(other => (
+          <section className="approval-card-section approval-batch-item" key={other.id}>
+            <div className="approval-card-section-head">
+              <span><AgentIcon agent={other.agent} size={14} /> {AGENT_META[other.agent].short}</span>
+              <button type="button" className="settings-seg-btn" disabled={pending}
+                onClick={() => setSelectedId(other.id)}>{ui('单独审核')}</button>
+            </div>
+            {other.details.fileChanges!.map(change => (
+              <details className="approval-card-file" key={change.path}>
+                <summary>
+                  <FileCode2 size={13} />
+                  <code title={change.path}>{change.path}</code>
+                  <small>{change.before === null ? ui('新建') : ui('修改')}</small>
+                  <ChevronRight size={14} className="approval-card-file-chevron" aria-hidden="true" />
+                </summary>
+                <div className="approval-card-diff">
+                  {change.before !== null && <div><small>{ui('原内容')}</small><pre>{change.before}</pre></div>}
+                  <div><small>{ui('新内容')}</small><pre>{change.after || ui('（移除此段内容）')}</pre></div>
+                </div>
+              </details>
+            ))}
+          </section>
+        ))}
         {request.aiReviewPending && (
           <div className="approval-ai-callout" role="status">
             <Sparkles size={12} aria-hidden="true" />
@@ -519,6 +569,7 @@ export function ApprovalModal({
         )}
       </div>
 
+      {batchFailure && <p className="approval-dock-error" role="alert">{batchFailure}</p>}
       {failure?.id === request.id && (
         <p className="approval-dock-error" role="alert">
           {failure.message}
@@ -527,14 +578,14 @@ export function ApprovalModal({
 
       <footer className="approval-dock-actions">
         {modernRequest && <small className="approval-card-scope-note" aria-live="polite">{ui(reuseBlock ??
-          '仅在本对话记住所选文件或相同命令范围，可随时撤销。')}</small>}
+          (canBatch ? '批量批准仅限本次。记住仅适用于当前一项。' : '仅在本对话记住所选文件或相同命令范围，可随时撤销。'))}</small>}
         <div className="approval-card-buttons">
           <button className="approval-deny pill-btn" type="button" disabled={pending} onClick={toggleDenyGuidance}>
             {ui('拒绝')}
           </button>
           {modernRequest && !reuseBlock && <button className="pill-btn approval-card-remember" type="button"
             disabled={pending || allowDisabled} onClick={() => void resolve('allow_once', true)}>
-            {ui('允许并记住')}
+            {ui('本对话记住此项')}
           </button>}
           {!modernRequest && !legacyGrantDisabled && <>
             <button className="pill-btn" type="button" disabled={pending || allowDisabled}
@@ -542,10 +593,14 @@ export function ApprovalModal({
             <button className="pill-btn" type="button" title={ui(WORKSPACE_RULE_HINT)} disabled={pending || allowDisabled}
               onClick={() => void resolve('allow_workspace')}>{ui('本工作区始终允许')}</button>
           </>}
-          <button className="approval-primary pill-btn" type="button" disabled={pending || allowDisabled}
+          <button className={canBatch ? 'pill-btn' : 'approval-primary pill-btn'} type="button" disabled={pending || allowDisabled}
             onClick={() => void resolve('allow_once')}>
-            {ui(includeFollowUp ? '应用并运行' : isFileEdit ? '应用所选文件' : '允许本次')}
+            {ui(canBatch ? '仅批准此项' : includeFollowUp ? '应用并运行' : isFileEdit ? '应用所选文件' : '允许本次')}
           </button>
+          {canBatch && <button className="approval-primary pill-btn" type="button" disabled={pending}
+            key={JSON.stringify(batch.map(item => item.id))} onClick={() => void resolveBatch(batch)}>
+            {ui('批准这 {0} 项', batch.length)}
+          </button>}
         </div>
       </footer>
 

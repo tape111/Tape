@@ -66,7 +66,7 @@ import {
 } from './ThinkingDisclosure';
 import { runtimeTitle } from '../utils/runtime-label';
 import { markdownUrlTransform } from '../utils/markdown';
-import { AgentIcon } from './AgentIcon';
+import { AGENT_META, AgentIcon } from './AgentIcon';
 import { TaskSignal, trackCounts } from './TaskSignal';
 import { ConversationRail } from './ConversationRail';
 import { TurnFiles } from './TurnFiles';
@@ -2867,9 +2867,14 @@ const AssistantTurn: React.FC<{
         {msg.approvals.map((entry) => {
           const action = APPROVAL_RECEIPT_ACTIONS[entry.kind];
           const { decision } = entry;
-          const aiApproved = entry.aiReview?.verdict === 'approve' ? entry.aiReview : undefined;
+          const aiApproved = entry.actor?.channel === 'ai' && entry.aiReview?.verdict === 'approve' ? entry.aiReview : undefined;
           const canceled = entry.outcome?.status === 'canceled' && entry.actor?.channel === 'task';
-          const workspaceApproved = entry.actor?.channel === 'workspace';
+          const source = entry.actor?.channel;
+          const approvalLabel = source === 'workspace' ? ui('工作区权限已放行')
+            : source === 'full-access' ? ui('完全权限自动放行')
+            : source === 'task' ? ui('任务授权已放行')
+            : source === 'rule' ? ui('已复用授权')
+            : source === 'desktop' ? ui('手动批准') : source === 'telegram' ? ui('Telegram 批准') : ui('已批准');
           return <li
             className={`approval-receipt-item msg-meta-inline${aiApproved ? ' is-ai-approved' : ''}`}
             key={entry.id}
@@ -2877,14 +2882,12 @@ const AssistantTurn: React.FC<{
             title={[entry.title, entry.nativeTool?.target, entry.outcome?.error].filter(Boolean).join('\n')}
           >
             {aiApproved
-              ? `${ui('AI 审核已放行')} · ${aiApproved.reason}`
-              : workspaceApproved ? ui('工作区权限已放行')
-                : canceled ? ui('已取消') : decision === 'deny'
-                ? `已拒绝 · ${action.denied}`
-                : `已批准 · ${action.allowed}（${APPROVAL_RECEIPT_SCOPE[decision]}）`}
-            {!aiApproved && entry.matchedRuleId ? ' · 自动匹配' : ''}
+              ? `${ui('AI 审核已放行')} · ${AGENT_META[aiApproved.agent].short} · ${aiApproved.reason}`
+              : canceled ? ui('已取消') : decision === 'deny'
+                ? `${ui('已拒绝')} · ${ui(action.denied)}`
+                : `${approvalLabel} · ${ui(action.allowed)}${decision === 'allow_once' ? '' : ' · ' + ui(APPROVAL_RECEIPT_SCOPE[decision])}`}
             {decision !== 'deny' && entry.outcome ? ` · ${ui(APPROVAL_OUTCOME_LABELS[entry.outcome.status])}` : ''}
-            {!aiApproved && entry.note && !canceled ? ` · ${entry.note}` : ''}
+            {!aiApproved && entry.note && !canceled && source !== 'full-access' ? ` · ${entry.note}` : ''}
           </li>;
         })}
       </ul> : null}

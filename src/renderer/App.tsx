@@ -3750,6 +3750,15 @@ export default function App() {
             onSave={async (next) => {
               const saved = await window.agentHub.saveConfig(next);
               applySettingsDefaults(saved);
+              const currentId = activeSessionIdRef.current;
+              if (currentId && AGENTS.some(id => config.engines[id].connectionMode !== saved.engines[id].connectionMode)) {
+                const refreshed = await window.agentHub.getSession(currentId);
+                if (refreshed) setActiveSession(prev => prev?.id === currentId ? {
+                  ...prev, engineSessions: refreshed.engineSessions, engineSessionModes: refreshed.engineSessionModes,
+                  contextCursors: refreshed.contextCursors, threadSyncStates: refreshed.threadSyncStates,
+                  attachedExternalSessions: refreshed.attachedExternalSessions,
+                } : prev);
+              }
               setEngines(await window.agentHub.getEngines());
               flashToast(t('设置已保存', 'Settings saved'));
             }}

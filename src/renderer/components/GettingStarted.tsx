@@ -71,8 +71,8 @@ export function GettingStarted({ defaultWorkspace, activeWorkspace, onDetect, on
         </section>}
         <section hidden={step === 0} aria-labelledby="guide-platforms">
           <h3 id="guide-platforms">{step === 1 ? t('检测本机引擎', 'Detect local engines') : t('复制已有对话', 'Copy existing chats')}</h3>
-          <p>{step === 1 ? t('检测已安装的 CLI。需要登录时，请在 Tape 专用配置中完成登录。',
-            'Detect installed CLIs. If an engine needs credentials, sign in to its separate Tape profile.')
+          <p>{step === 1 ? t('新安装默认沿用本机账号，可能共用客户端历史。可在设置的「引擎与账户」中为每个引擎选择独立环境。',
+            'New installs use local accounts and may share client history. Choose an isolated profile for each engine in Settings under Engines & accounts.')
             : t('查找其他客户端的对话并选择要复制的条目。也可以直接开始新会话。',
               'Find chats from other clients and choose which ones to copy. You can also start a new chat.')}</p>
           <PlatformSetup key={workspace} workspace={workspace} detect={onDetect} probe={onProbe} onImported={setImportedId}

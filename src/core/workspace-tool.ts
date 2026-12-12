@@ -31,7 +31,7 @@ export const readTool = {
   },
 };
 
-export const readToolHint = 'Tape workspace_action is read-only. Use {"checkPath":"package.json"} or {"listDirectory":"."}, one at a time. A completed read with entries=[] or exists=false is valid evidence, never a permission denial. If the tool is absent, say so and use native reads when the task permits.';
+export const readToolHint = 'Tape workspace_action is read-only: checkPath or listDirectory. entries=[] and exists=false are valid results. Use native reads only if allowed.';
 
 const actionTool = {
   name: 'workspace_action',

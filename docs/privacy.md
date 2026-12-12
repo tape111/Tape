@@ -1,6 +1,6 @@
 # 数据与隐私
 
-**Tape 1.0.0 数据说明**。请在处理私人或公司项目之前确认允许使用的引擎、插件和服务。
+**Tape 1.1.0 数据说明**。请在处理私人或公司项目之前确认允许使用的引擎、插件和服务。
 
 ## 保存在这台电脑上的内容
 
@@ -9,7 +9,9 @@ Tape 默认在 `%APPDATA%\Tape\hub-data` 保存工作区设置、复制的对话
 ## 登录后如何保护账户
 
 - 请在相应服务商的授权页或受信任的客户端完成登录，核对域名和账户。请勿把密码、验证码、授权链接或 API 密钥粘贴到对话里。
-- Tape 默认把各引擎的资料分开放在 `%APPDATA%\Tape\hub-data\engine-profiles` 下。Codex 和 Antigravity 使用文件保存登录凭据。部分引擎还会读取环境变量中的 API 密钥。目录分开可以减少客户端之间的干扰，能读取这些文件的用户或程序仍可能取得登录凭据。不要公开、上传或随意同步这个目录。
+- 新安装默认使用本机账号，沿用对应 CLI 的登录环境。客户端可能读取原有配置、插件和项目规则，也可能写入历史、缓存或刷新登录。换号、退出和额度变化可能影响两边。Tape 不复制授权文件来切换环境。
+- 旧版升级默认保留 Tape 独立环境。引擎资料在 `%APPDATA%\Tape\hub-data\engine-profiles` 下，Claude 使用同级的 `claude-managed`。Codex 和 Antigravity 在独立环境中使用文件保存登录凭据。部分引擎还会读取环境变量中的 API 密钥。共用密钥仍可能共用额度。请勿上传或随意同步资料目录。
+- 保存接入方式会解绑该引擎的旧线程。聊天、附件和项目记忆仍在 Tape 中，继续工作时可能作为上下文发送给新账号。
 - 只读和操作审批限制的是工具能执行的操作。在线模型仍可能接收完成任务所需的内容。处理敏感项目时，先确认所有参与方都有权接收这些内容，包括统筹中记住的子代理和 AI 审核引擎。
 - 更换设备或怀疑授权泄露时，请到服务商的账户页面撤销相关会话或授权，停用并更换可能泄露的密钥。清理本地历史无法代替这些操作。
 
@@ -25,7 +27,7 @@ Tape 默认在 `%APPDATA%\Tape\hub-data` 保存工作区设置、复制的对话
 <!-- en -->
 # Data and privacy
 
-This guide describes Tape 1.0.0. Check which providers and integrations your project permits before working with private material.
+This guide describes Tape 1.1.0. Check which providers and integrations your project permits before working with private material.
 
 ## Local storage
 
@@ -34,7 +36,9 @@ Tape stores settings, copied conversations, approvals, tasks and logs under `%AP
 ## Protecting a connected account
 
 - Use the provider’s authorization page or a trusted client. Verify the domain and account. Keep passwords, verification codes, authorization links and API keys out of chats.
-- Engine profiles are separate by default under `%APPDATA%\Tape\hub-data\engine-profiles`. Codex and Antigravity use file-based credential storage. Some engines can also read API keys from environment variables. Separate profiles reduce interference between clients. Other users or processes with access to those files may still obtain credentials. Keep this directory out of shared archives and synced folders.
+- New installs use local accounts by default. The CLI may read existing configuration, plugins and project rules. It can update history, caches and sign-in state. Changing accounts, signing out or using quota can affect both clients. Tape switches profiles without copying credential files.
+- Upgrades keep the isolated Tape profiles under `%APPDATA%\Tape\hub-data\engine-profiles` by default. Claude uses the adjacent `claude-managed` directory. Isolated Codex and Antigravity profiles use file-based credential storage. Some engines can also use API keys from environment variables. A shared key may share quota. Keep profile directories out of shared archives and synced folders.
+- Changing connection mode detaches that engine’s old threads. Tape keeps chats, attachments and project memory. Continuing work may send this context to the new account.
 - Read-only access and approvals limit tool actions. Online models can still receive task context. Before working with sensitive material, check every participant, including saved Lead subagents and the AI reviewer.
 - When changing devices or if credentials may have leaked, revoke affected sessions or authorizations with the provider. Disable and replace exposed keys. Clearing local history leaves these authorizations in place.
 

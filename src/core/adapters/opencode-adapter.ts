@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { ModelOption, NativeToolApproval, OpenCodeEngineConfig } from '../../shared/types';
-import { engineProfileEnv } from '../engine-profile';
+import { engineRuntimeEnv } from '../engine-profile';
 import { startLocalBrowserSignIn } from '../engine-browser-sign-in';
 import { writeJsonAtomic } from '../fsjson';
 import { readToolHint, acpWorkspaceTools, type WorkspaceToolEndpoint } from '../workspace-tool';
@@ -88,16 +88,23 @@ async function initialize(rpc: Rpc) {
 }
 
 export async function checkOpenCodeConnection(config: OpenCodeEngineConfig, dataDir: string): Promise<string> {
-  return connectOpenCode(config, dataDir, async (rpc, capabilities) => {
-    if (wireObject(capabilities.sessionCapabilities).list) await rpc.call('session/list', {});
-    return 'ACP';
-  });
+  // Capability negotiation already validates ACP. Listing native history here
+  // can register the launch config directory as a user project.
+  return connectOpenCode(config, dataDir, async () => 'ACP');
 }
 
 export function openCodePath(config: OpenCodeEngineConfig): string {
   const path = config.exePath?.trim() || '';
   if (!isAbsolute(path) || (process.platform === 'win32' && !/\.exe$/i.test(path)) || !existsSync(path)) return '';
   return path;
+}
+
+/** Some builds print the catalog, then hang on server cleanup. Drop a partial last line. */
+export function openCodeCatalog(output: { code: number; stdout: string }): ModelOption[] {
+  if (output.code !== 0 && output.code !== 124) return [];
+  const text = output.code === 124 ? output.stdout.slice(0, output.stdout.lastIndexOf('\n') + 1) : output.stdout;
+  return [...new Set(text.split(/\r?\n/).map(line => line.trim()))]
+    .filter(id => /^[\w.-]+\/[\w./:+-]+$/.test(id)).map(id => ({ id, label: id }));
 }
 
 export function openCodeNativeTurn(io: NativeTurnIO, input: OpenCodeTurn) {
@@ -299,7 +306,7 @@ export function openCodeProcess(config: OpenCodeEngineConfig, dataDir: string, a
   allowWorkspaceTool = false): SpawnSpec {
   const command = openCodePath(config);
   if (!command) throw new Error('OpenCode executable not found');
-  const env = engineProfileEnv(dataDir, 'opencode', process.env, config.credentialEnv);
+  const env = engineRuntimeEnv(dataDir, 'opencode', config);
   const configDir = allowWorkspaceTool ? join(env.OPENCODE_CONFIG_DIR!, 'workspace-tool')
     : allowPermissionRequests ? join(env.OPENCODE_CONFIG_DIR!, 'approval') : env.OPENCODE_CONFIG_DIR!;
   mkdirSync(configDir, { recursive: true });
@@ -338,6 +345,7 @@ export function openCodeProcess(config: OpenCodeEngineConfig, dataDir: string, a
 export function buildOpenCodeSpawnSpec(config: OpenCodeEngineConfig, input: OpenCodeTurn, dataDir: string): SpawnSpec {
   if (!config.enabled) throw new Error('OpenCode is disabled');
   return { ...openCodeProcess(config, dataDir, Boolean(input.onPermission), Boolean(input.workspaceTool)),
+    cwd: input.cwd,
     nativeTurn: (io) => openCodeNativeTurn(io, input) };
 }
 

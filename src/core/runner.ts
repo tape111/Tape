@@ -1,4 +1,5 @@
 import { providerFailure } from '../shared/provider-notice';
+import { progressOnly } from './task-evidence';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { detectRateLimit, isBenignCodexConfigWarning } from './adapters/rate-limit';
 import type { AgentId, FailureKind, TokenUsage } from '../shared/types';
@@ -199,6 +200,7 @@ export interface RunnerCallbacks<TPayload> {
 }
 
 export interface BaseJobPayload {
+  prompt?: string;
   sessionId: string;
   messageId: string;
   cwd: string;
@@ -510,10 +512,10 @@ export class AgentRunner<TPayload extends BaseJobPayload> {
       const isRateLimited = !approvalBlocked && Boolean(finalized.rateLimited || state.rateLimited);
       const explicitError = finalized.error ?? state.errorText ?? providerFailure(finalText) ??
         (code !== 0 || !hasFinalText ? resumeDiagnostic : undefined) ?? null;
-      const emptyOutputError =
-        !wasCanceled && !isRateLimited && code === 0 && !explicitError && !hasFinalText
-          ? '引擎本轮结束时没有返回正文。请查看工具记录和引擎额度。'
-          : null;
+      const emptyOutputError = !wasCanceled && !isRateLimited && code === 0 && !explicitError
+        ? !hasFinalText ? '引擎本轮结束时没有返回正文。请查看工具记录和引擎额度。'
+          : progressOnly(finalText, payload.prompt) ? '引擎只返回了进度说明，缺少最终结果。请先核对工具回执。' : null
+        : null;
 
       const status: 'completed' | 'failed' | 'canceled' | 'rate_limited' = wasCanceled
         ? 'canceled'

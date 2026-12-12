@@ -12,6 +12,7 @@ import type {
   AppUiConfig,
   BotConfig,
   ChatMode,
+  EngineConnectionMode,
 } from '../shared/types';
 import { detectAllBinaries, findClaudeExe, findOpenCodeExe, managedReplacement } from './detect';
 import { readJson, writeJsonAtomic } from './fsjson';
@@ -159,6 +160,7 @@ function mergeEngineConfigs(defaults: AppConfig['engines'], overrides?: Partial<
     agent, {
       ...defaults[agent],
       ...overrides?.[agent],
+      connectionMode: overrides?.[agent]?.connectionMode === 'local' ? 'local' : 'isolated',
       maxConcurrent: overrides?.[agent]?.maxConcurrent ?? defaults[agent].maxConcurrent,
     },
   ])) as AppConfig['engines'];
@@ -288,18 +290,22 @@ export class ConfigStore {
   private readonly secretCipher: SecretCipher | null;
   private config: AppConfig;
 
-  constructor(dataDir: string, appRoot: string, secretCipher?: SecretCipher | null, defaultWorkspace = appRoot) {
+  constructor(dataDir: string, appRoot: string, secretCipher?: SecretCipher | null, defaultWorkspace = appRoot,
+    initialMode: EngineConnectionMode = 'isolated') {
     this.appRoot = appRoot;
     this.defaultWorkspace = defaultWorkspace;
     this.secretCipher = secretCipher ?? null;
     this.filePath = resolve(dataDir, 'config.json');
-    this.config = this.load();
+    this.config = this.load(dataDir, initialMode);
   }
 
-  private load(): AppConfig {
+  private load(dataDir: string, initialMode: EngineConnectionMode): AppConfig {
     const defaults = buildDefaultConfig(this.appRoot, this.defaultWorkspace);
     const saved = readJson<Partial<AppConfig> | null>(this.filePath, null);
     if (!saved) {
+      const newInstall = !existsSync(this.filePath) && !['sessions', 'engine-profiles', 'claude-managed']
+        .some(name => existsSync(resolve(dataDir, name)));
+      for (const agent of VALID_AGENTS) defaults.engines[agent].connectionMode = newInstall ? initialMode : 'isolated';
       this.persist(defaults);
       return defaults;
     }
@@ -522,6 +528,8 @@ export class ConfigStore {
 
   reset(): AppConfig {
     const fresh = buildDefaultConfig(this.appRoot, this.defaultWorkspace);
+    // Resetting preferences must not switch account or billing source.
+    for (const agent of VALID_AGENTS) fresh.engines[agent].connectionMode = this.config.engines[agent].connectionMode;
     if (this.config.ui?.setupGuideShown) {
       fresh.ui = { ...fresh.ui, setupGuideShown: true };
     }

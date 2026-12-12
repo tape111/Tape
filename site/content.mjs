@@ -5,7 +5,7 @@ export const languages = {
     locale:'zh-CN', switchTo:'English', home:'首页', guide:'使用手册', examples:'任务示例', engines:'引擎', skip:'跳到正文',
     edition:'本地预览', download:'下载 Windows 版', start:'开始使用', note:'Windows x64',
     title:['一个工作区，','多模型协作。'],
-    summary:'在 Tape 里读代码、讨论方案、分派任务。每次改动都能回到对应的对话，查看差异和验证结果。',
+    summary:'已登录本机客户端？无需注册 Tape 账号，也不用重复登录。用你熟悉的助手读代码、讨论方案、分派任务。',
     modes:'切换工作模式', shot:'桌面实拍 · 示例任务', expand:'放大查看', close:'关闭', zoom:'原始尺寸', fit:'适应窗口',
     items:[
       {id:'chat', name:'直聊', label:'查清一个问题', detail:'选一个引擎，沿着代码追到问题出现的那一行。',alt:'直聊中检查配置读取逻辑，回执显示两处文件改动和测试结果。',prompt:'先别修改。沿启动入口找到读取旧配置的代码。缺少版本号时会怎样？给出文件位置和一条最小复现步骤。'},
@@ -13,11 +13,11 @@ export const languages = {
       {id:'lead', name:'统筹', label:'分开做，一起验收',detail:'让主代理拆分任务，在六条子轨上跟进实现、构建和评审。',alt:'统筹中的主代理和两行三列子轨，分别展示实现、测试、回滚检查、构建和交叉评审的状态。',prompt:'把旧配置迁移拆成六项，分别负责兼容读取、边界检查、单元测试、回滚验证、桌面构建和交叉评审。划分写入范围，构建结束后再做交叉评审。最后列出验证结果。'}
     ],
     exampleTitle:'一次配置迁移，三种做法', exampleIntro:'可以只选一种。也可以先在直聊里找到问题，开会定下方案，再交给统筹执行。', how:'查看步骤', copy:'复制提问', copied:'已复制', error:'请手动复制',
-    engineTitle:'连接你在用的引擎', engineBody:'在设置里检测本机客户端，只连接这次要用的账号。模型和额度取决于各家服务，导入历史时可以先核对项目和条数。',pending:'真实账户待验证', connect:'连接和验证',
-    security:'账户安全', securityTitle:'登录后，哪些数据<br>会离开电脑？',
+    engineTitle:'沿用本机账号，免去重复登录', engineBody:'新安装默认沿用本机客户端的登录和配置。想分开保存历史？在「引擎与账户」中为指定引擎选择「Tape 独立环境」。旧版升级保留原选择。在线模型仍需服务商授权，按原账号计算用量。',pending:'真实账户待验证', connect:'查看五个引擎的接入步骤',
+    security:'账户安全', securityTitle:'使用模型时，哪些数据<br>会离开电脑？',
     securityIntro:'对话记录默认保存在本机。登录、查询额度和调用在线模型时，Tape 会通过相应引擎连接服务商。',
     securityItems:[
-      ['登录凭据留在哪里？','Tape 为各引擎分开保存本机配置。Codex、Antigravity 等引擎会把登录令牌写入文件。请勿分享整个数据目录，也不要把密钥或验证码发进对话。'],
+      ['本机账号会共用哪些资料？','本机客户端可能读写原有设置和历史。独立环境将引擎资料分开保存。两种方式都可能在本机保存登录令牌，请勿分享资料目录、密钥或验证码。'],
       ['哪些模型能看到项目内容？','问题、附件、代码片段和工具输出可能发给参与任务的服务商。开会、派发子任务或启用 AI 审核前，请逐一核对所选引擎。只读权限仍允许模型接收上下文。'],
       ['换电脑或怀疑凭据泄露时怎么办？','先到相应服务商的账户页面撤销授权，更换可能泄露的 API 密钥。归档对话或清理本机记录不会撤销登录授权。']
     ],
@@ -28,7 +28,7 @@ export const languages = {
     locale:'en', switchTo:'简体中文', home:'Home', guide:'User guide', examples:'Examples', engines:'Engines', skip:'Skip to content',
     edition:'Local preview',download:'Download for Windows',start:'Get started',note:'Windows x64',
     title:['One workspace.','Many models.'],
-    summary:'Trace a bug, compare designs and delegate changes in Tape. Follow each edit back to the conversation, diff and test results.',
+    summary:'Already signed in to a local client? Read code, compare designs and delegate work without a Tape account or another sign-in.',
     modes:'Choose a mode', shot:'Desktop capture · Sample project',expand:'Enlarge', close:'Close', zoom:'Actual size',fit:'Fit to window',
     items:[
       {id:'chat', name:'Chat', label:'Trace an issue',detail:'Pick one engine to follow the code to the line that matters.',alt:'A chat reviews the settings reader, tests and two edited files.',prompt:'Read only. Trace settings loading from startup. What happens when a legacy file has no version? Give the file location and a minimal reproduction.'},
@@ -36,11 +36,11 @@ export const languages = {
       {id:'lead',name:'Lead',label:'Coordinate the work',detail:'Coordinate implementation, builds and review across six task tracks.',alt:'Lead shows a coordinator and six tracks in two rows for implementation, tests, rollback, build and review.',prompt:'Split settings migration into six tasks covering legacy reads, edge cases, tests, rollback, build and review. Assign separate file scopes. Review after the build. Report verification results.'}
     ],
     exampleTitle:'One migration, three ways to work',exampleIntro:'Use a single mode or start in Chat, agree on a design in Meeting and hand the decision to Lead.',how:'See steps',copy:'Copy prompt',copied:'Copied',error:'Select text to copy',
-    engineTitle:'Connect the tools you use',engineBody:'Detect local clients and connect the accounts you need. Models and quotas depend on each provider. Preview the project and number of chats before importing.',pending:'Live account unverified',connect:'Connect an engine',
-    security:'Account security', securityTitle:'What leaves your computer after sign-in?',
+    engineTitle:'Use your existing sign-in',engineBody:'Fresh installs use your local clients by default. For separate history, choose an isolated profile per engine in Engines & accounts. Upgrades keep your choices. Online models still require provider access and use your quota.',pending:'Live account unverified',connect:'Compare all five engines',
+    security:'Account security', securityTitle:'What leaves your computer when you use a model?',
     securityIntro:'Chat history is stored locally by default. Signing in, checking quotas and using online models connect you to the relevant providers.',
     securityItems:[
-      ['Where are my credentials stored?','Tape keeps separate local profiles for each engine. Codex and Antigravity save sign-in tokens in files. Keep the data folder private and keep API keys and verification codes out of chats.'],
+      ['What does a local account share?','Local clients may read and update existing settings and history. An isolated profile stores engine data separately. Both modes may store sign-in tokens on this computer. Keep profiles, API keys and verification codes private.'],
       ['Who can see project content?','Prompts, attachments, code and tool output may reach participating providers. Check every meeting member, subagent and AI reviewer. Read-only access still allows models to receive context.'],
       ['Changing devices or suspect a leak?','Revoke access with the provider and rotate any exposed API keys. Archiving a chat or clearing local history leaves the authorization in place.']
     ],

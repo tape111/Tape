@@ -23,7 +23,8 @@ export * from './job-store';
 export * from './runner';
 export { antigravityNativeTurn, codexNativeTurn } from './native-turn';
 export { WorkspaceToolHost } from './workspace-tool';
-export { buildDshNativeSpawnSpec } from './adapters/dsh-native';
+export { buildDshNativeSpawnSpec, dshFailureDetail } from './adapters/dsh-native';
+export * from '../shared/approval-reuse';
 export * from './usage-store';
 export * from './engine-refresh';
 export * from './client-maintenance';
@@ -32,6 +33,7 @@ export * from './session-store';
 export * from './run-store';
 export * from './lead-protocol';
 export * from './parallel-scheduler';
+export * from './host-review';
 export * from './council-protocol';
 export * from './meeting-protocol';
 export * from './context-sync';
@@ -53,7 +55,7 @@ export * from './adapters/dsh-adapter';
 export { buildClaudeSpawnSpec, claudeNativeTurn, supportsManagedClaude } from './adapters/claude-adapter';
 export { listClaudeSessions, readClaudeHistory } from './adapters/claude-history';
 export {
-  buildOpenCodeSpawnSpec, openCodeNativeTurn, supportsManagedOpenCode,
+  buildOpenCodeSpawnSpec, openCodeNativeTurn, supportsManagedOpenCode, openCodeCatalog,
 } from './adapters/opencode-adapter';
 export { listOpenCodeSessions, readOpenCodeHistory } from './adapters/opencode-history';
-export { engineProfileEnv, engineProfilePath } from './engine-profile';
+export { engineProfileEnv, engineProfilePath, engineRuntimeEnv, engineRuntimeHome, codexProfileOptions } from './engine-profile';

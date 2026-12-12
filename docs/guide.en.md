@@ -1,12 +1,12 @@
 # Tape user guide
 
-Tape 1.0.0 for Windows x64. Start with one engine and a read-only task in a test project.
+Tape 1.1.0 for Windows x64. **No Tape account is required.** If your local coding assistant already has access to a model, you can usually connect without signing in again.
 
 ## First launch
 
-1. Run `Tape-1.0.0-win-x64-setup.exe` and open the desktop shortcut. For a portable build, extract the whole ZIP and run `Tape.exe`.
+1. Run `Tape-1.1.0-win-x64-setup.exe` and open the desktop shortcut. For a portable build, extract the whole ZIP and run `Tape.exe`.
 2. Choose the root of a test project without sensitive data. Confirm the workspace name in the header.
-3. Detect local engines, enable one installed client and connect it as described below. Skip importing history for now.
+3. Detect local engines and enable a client you already use. Skip history import for now. If no model is available, check the connection mode below.
 4. Choose **Chat** and a model, keep **Ask when needed** and send this request.
 
 > Read this project and locate its entry point and verification command. Include paths and evidence. Do not run commands yet.
@@ -17,21 +17,31 @@ Quit Tape from the system tray before uninstalling. In **Windows Settings → Ap
 
 ## Connect an engine
 
-Open **Settings → Engines & accounts**. Detect the executable and choose **Sign in to Tape**. Follow the client’s browser or terminal prompts. If Antigravity shows a code, paste it in the Tape authorization window. Connect a provider for OpenCode. Look for **Sign-in confirmed** or **Provider connected**, then send a real request to verify access.
+**How do I skip a second sign-in?** For example, check that Codex CLI works under the same Windows user. A browser session alone may leave the CLI signed out.
 
-| Engine | How to connect | What to check |
+1. Open **Settings → Engines & accounts**, select Codex and enable it.
+2. Under **Connection mode**, choose **Local account (recommended)**. If you changed anything, click **Save settings**, then **Check connection**.
+3. In Chat, select an available model and try the read-only request above. You can skip copying tokens and importing old chats.
+
+**If the check fails**, confirm the local session is valid, the provider is configured and the account can use the model. Authorize the client if needed and check again. Online models still use your provider’s permissions, quota and billing.
+
+**To keep profiles separate**, select **Isolated Tape profile** for that engine, save and authorize it as shown below. Fresh installs default to local accounts. Upgrades retain existing isolated profiles. You can mix modes across the five engines. Resetting settings preserves these choices. A local client may share history, settings and quota with Tape and may write to its history even if you skip importing chats.
+
+| Engine | Local account | Isolated Tape profile |
 | --- | --- | --- |
-| Antigravity | Detect `agy.exe` and sign in through Tape | Tape sign-in requires Antigravity CLI 1.5.16 or a later 1.x release. |
-| Codex | Detect the CLI and sign in through Tape | The Windows command executor has a separate check in Settings. |
-| DeepSeek Harness | Detect the desktop app and its bundled CLI, then sign in through Tape's dedicated web profile | Check both executable paths and the account. |
-| OpenCode | Enable the engine, use OpenCode 2.4 or later in the 2.x series, and connect a model provider through Tape's CLI | An installed desktop app and a working ACP connection confirm interface availability. Check that the selected provider and model are connected. |
-| Claude Agent · Verification pending | Enable Claude Code 2.1.286 or later in the 2.x series and set `ANTHROPIC_API_KEY` | End-to-end inference, approval, and history import against a real account are pending. |
+| Codex | Uses Codex CLI. Direct chats and Lead coordinator threads can appear in local history. Workers, Meeting, Council and review tasks use ephemeral threads. | Sign in through Tape with a separate `CODEX_HOME`. Both modes use the same approval policy and Windows command executor. |
+| Antigravity | Uses the agy sign-in with one process per session. Settings and history may be shared. | Sign in through Tape. Paste any authorization code into its authorization window. Both modes require CLI 1.5.16 or a later 1.x release. |
+| DeepSeek Harness | Uses the local DSH profile. Checks can write files. Custom configuration still applies. | Use the Tape sign-in page and a separate `DSH_HOME`. Both modes need the app and its bundled CLI. |
+| OpenCode | Shares the provider and history database. Tape stores generated launch permissions separately. | Connect a provider in Tape with its own database. Both modes require OpenCode 2.4 or a later 2.x release. Verify the model after checking ACP. |
+| Claude Agent · Verification pending | Uses the Claude Code sign-in and can write local history. Tape omits `ANTHROPIC_API_KEY`. | Uses `ANTHROPIC_API_KEY` and a separate profile. Both modes need 2.1.286 or a later 2.x release. Real-account inference and approvals remain unverified. |
+
+Finish running tasks, approvals and sign-in before switching. Saving detaches old threads for that engine and preserves other engines’ threads. Tape keeps conversations and imported copies. Continuing a chat may send earlier context to the new account. For sensitive work or a change of account inside the client, start a new chat and check project memory and attachments.
 
 The engine picker shows enabled engines along with choices already in use by the current conversation. Models, reasoning options, quotas, and availability depend on the engine and account.
 
-For OpenCode providers configured through environment variables, add the allowed credential variable names under **Engines & accounts → OpenCode → Path settings**. For example, enter `OPENAI_API_KEY`. You can leave the field blank when using the separate Tape sign-in.
+For OpenCode providers using environment variables, add the allowed variable names under **Engines & accounts → OpenCode → Runtime and client paths**. For example, enter `OPENAI_API_KEY`. Leave the field blank when using only the selected profile’s provider sign-in.
 
-Tape uses separate engine profiles. Your browser may remember an account. If sign-in appears incomplete, confirm you authorized the active profile and refresh detection. Keep codes, tokens and keys out of chats.
+A credential check does not verify model access or quota. Send a real request to verify the model. Check the account in your browser before authorizing. Keep codes, tokens and keys out of chats.
 
 ## Import selected chats
 
@@ -51,7 +61,7 @@ Search by name or ID in the model menu, for example `astra6.3`. Antigravity grou
 
 - Codex and Antigravity use client data first. The sidebar shows the lowest remaining percentage in the Codex or Gemini group. Expand the row to see other groups. The 5h and 7d labels identify five-hour and weekly windows. Stale samples are estimates only. Expired samples disappear until refreshed.
 - DeepSeek uses an API key for model and balance queries. Without a key, Tape falls back to local history and built-in model options. Local usage and cache hits reflect activity in Tape.
-- OpenCode reads its local model catalog. Claude can fetch its model list with a standard API key. Check balances in your provider account. Listed models may be unavailable to your account.
+- OpenCode reads the client catalog. Claude uses a built-in list in local mode and can query the API in isolated mode. Check balances in your provider account. Listed models may be unavailable to your account.
 - In Settings → Engines & accounts, check the installed version. Supported standalone CLIs can run their own updater manually or once daily while Tape is idle. Automatic updates are off by default. Enabling them or running a manual update requires confirmation and can affect other apps using the CLI. Update bundled and custom installations through the original installer.
 
 ## Chat · Trace a bug
@@ -156,7 +166,7 @@ Use **Settings → Appearance & notifications** for chat text size, compact layo
 ## Schedules and bots
 
 - **Scheduled tasks.** Choose **Tasks → New schedule**, then enter a workspace, engine, schedule, prompt, and approval policy. Check the first run in its history. The Windows tray option can keep Tape running in the background when the window closes.
-- **Extensions.** Manage Skills, MCP, and Tape plugins from Extensions. The MCP synchronization panel reports the result for Tape's Codex, Antigravity, and DeepSeek Harness profiles. Inspect the command and source before enabling an external service.
+- **Extensions.** Manage Skills, MCP, and Tape plugins from Extensions. MCP sync writes to isolated Codex, Antigravity, and DeepSeek Harness profiles only. In local mode, manage extensions in the original client. Inspect the command and source before enabling an external service.
 - **Bots.** Set up two-way Telegram control or notifications through Feishu or a webhook. Telegram requires a Bot Token and allowed chat IDs. Test the connection before sending tasks or handling approvals.
 
 **Automations → Run history** keeps 30 attempts. A pending approval keeps the run active. If the workspace or chat disappears, edit the path or choose to start a new results chat.
@@ -174,8 +184,8 @@ Open **Settings → Diagnostics & data → Updates & feedback** for Tape itself.
 
 | Symptom | What to check |
 | --- | --- |
-| The engine is missing from detection | Check its executable, version, and enable switch. Confirm Tape's sign-in separately from the native client's sign-in. |
-| OpenCode connects but a model is unavailable | Connect the provider in Tape and check the selected model and account access. |
+| The engine is missing from detection | Check its executable, version and enable switch. Check the sign-in for the selected connection mode. |
+| OpenCode connects but a model is unavailable | With a local account, check the provider and available models in OpenCode. With an isolated profile, connect the provider in Tape. Check the connection again and confirm the full model ID. |
 | An engine hits its limit | Check the model or account quota. Continue with another engine in the same Tape conversation or wait for recovery. |
 | An approved build fails | Open its receipt and read the exit code. Check the working directory, dependencies, write scope, network restrictions, and command executor. |
 | A result card is missing | Review the output path, workspace, and execution status. Cards appear for recognized artifacts. |

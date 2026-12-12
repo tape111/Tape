@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { listDesktopPayload } from '../scripts/package-payload.mjs';
+import { verifyTapeResources, writeTapeResources } from '../scripts/windows-resources.mjs';
+import { Data, NtExecutable, NtExecutableResource, Resource } from 'resedit';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,6 +11,28 @@ import test from 'node:test';
 
 const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const script = join(root, 'scripts', 'build-electron.mjs');
+
+test('Windows packaging replaces the default icon and rejects missing or altered sizes', (t) => {
+  const build = mkdtempSync(join(tmpdir(), 'tape-icon-'));
+  t.after(() => rmSync(build, { recursive: true, force: true }));
+  const file = join(build, 'Tape.exe');
+  const ico = readFileSync(join(root, 'assets', 'tape.ico'));
+  const exe = NtExecutable.createEmpty(false, false);
+  const res = NtExecutableResource.from(exe);
+  const [small] = Data.IconFile.from(ico).icons;
+  Resource.IconGroupEntry.replaceIconsForResource(res.entries, 1, 1033, [small.data]);
+  Resource.VersionInfo.create(1033, {}, [
+    { lang: 1033, codepage: 1200, values: { ProductName: 'Electron' } },
+  ]).outputToResourceEntries(res.entries);
+  res.outputResource(exe);
+  writeFileSync(file, Buffer.from(exe.generate()));
+  assert.throws(() => verifyTapeResources(file, ico), /icon group/);
+  writeTapeResources(file, ico, '1.0.0');
+  verifyTapeResources(file, ico);
+  const altered = Buffer.from(ico);
+  altered[ico.readUInt32LE(18)] ^= 1;
+  assert.throws(() => verifyTapeResources(file, altered), /icon mismatch/);
+});
 
 test('desktop package includes only runtime entries and current Vite assets', (t) => {
   const build = mkdtempSync(join(tmpdir(), 'tape-package-'));

@@ -121,7 +121,7 @@ import { WorkspaceToolHost } from './workspace-tool';
 import { changedCommandArtifacts, snapshotCommandArtifacts } from './command-artifacts';
 import { restoreCodexImageOutputs } from './codex-image-output';
 import { apiCatalog, queryCodexCatalog, RefreshTracker, type CodexCatalog } from './engine-refresh';
-import { CODEX_PROFILE_OPTIONS, engineProfileEnv, engineProfilePath } from './engine-profile';
+import { canUseEphemeralThread, codexProfileOptions, engineProfileEnv, engineProfilePath, engineRuntimeEnv, engineRuntimeHome } from './engine-profile';
 import type { EngineBrowserSignIn } from './engine-browser-sign-in';
 import { startCodexSignIn } from './adapters/codex-sign-in';
 import { startAntiBrowserSignIn } from './adapters/anti-sign-in';
@@ -213,9 +213,9 @@ import { SchedulerService } from './scheduler-service';
 import type { SecretCipher } from './secret-store';
 import { AgentRunner, classifyFailureKind, type BaseJobPayload, type ReportedRouting, type RunnerState, type RunnerCallbacks } from './runner';
 import { antigravityNativeTurn, codexNativeTurn, type CodexNativeApproval } from './native-turn';
-import { buildDshNativeSpawnSpec, DSH_SIGN_IN_REQUIRED, probeDshAccount, startDshBrowserSignIn } from './adapters/dsh-native';
+import { buildDshNativeSpawnSpec, DSH_LOCAL_SIGN_IN_REQUIRED, DSH_SIGN_IN_REQUIRED, probeDshAccount, startDshBrowserSignIn } from './adapters/dsh-native';
 import {
-  buildOpenCodeSpawnSpec, checkOpenCodeConnection,
+  buildOpenCodeSpawnSpec, checkOpenCodeConnection, openCodeCatalog,
   openCodePath, openCodeProcess, startOpenCodeBrowserSignIn, supportsManagedOpenCode,
 } from './adapters/opencode-adapter';
 import { listOpenCodeSessions, readOpenCodeHistory } from './adapters/opencode-history';
@@ -468,6 +468,8 @@ interface CouncilEntryInputSnapshot {
 }
 
 interface EngineJobInput {
+  /** A one-off job that can be continued from its original prompt and receipts. */
+  transient?: boolean;
   sessionId: string;
   messageId: string;
   cwd: string;
@@ -846,6 +848,7 @@ function sumUsage(usages: Array<TokenUsage | undefined>): TokenUsage | undefined
 }
 
 export interface EngineManagerOptions {
+  initialConnectionMode?: import('../shared/types').EngineConnectionMode;
   appRoot: string;
   dataDir?: string;
   defaultWorkspace?: string;
@@ -930,10 +933,11 @@ export class EngineManager {
         'agent-hub',
         logToFile ? { logDir: resolveLogsDir(this.dataDir) } : undefined,
       );
-    this.configStore = new ConfigStore(this.dataDir, this.appRoot, opts.secretCipher ?? null, opts.defaultWorkspace);
+    this.configStore = new ConfigStore(this.dataDir, this.appRoot, opts.secretCipher ?? null, opts.defaultWorkspace, opts.initialConnectionMode);
     this.jobStore = new JobStore(resolve(this.dataDir, 'jobs'), this.logger);
     this.usageStore = new UsageStore(this.dataDir);
     this.sessionStore = new SessionStore(this.dataDir, (fileName) => this.logger.warn(`Unreadable Tape session: ${fileName}`));
+    this.sessionStore.setConnectionModes(this.configStore.get().engines);
     this.approvalBroker = new ApprovalBroker(this.dataDir, {
       onRequested: (request) => this.emit({
         type: 'approval_requested', sessionId: request.sessionId, messageId: request.messageId,
@@ -979,11 +983,13 @@ export class EngineManager {
           const config = this.configStore.get().engines.anti;
           const legacy = { ...payload, mode: payload.antiMode, effort: payload.antiEffort, sandbox: payload.antiSandbox };
           const spec = buildAntiSpawnSpec(config, legacy);
-          spec.env = engineProfileEnv(this.dataDir, 'anti');
+          spec.env = engineRuntimeEnv(this.dataDir, 'anti', config);
           if (!isAgyExecutable(spec.command)) return spec;
           requireIsolatedAgy(spec.command, spec.env);
           const resolved = resolveAntiModelAndEffort(payload.model || config.defaultModel, legacy.effort ?? config.defaultEffort);
-          return { ...spec, args: ['acp', '--sandbox'], nativeTurn: (io) => antigravityNativeTurn(io, {
+          const args = ['acp', '--sandbox'];
+          if (config.connectionMode === 'local') args.push('--process-per-session');
+          return { ...spec, args, nativeTurn: (io) => antigravityNativeTurn(io, {
             cwd: payload.cwd, prompt: payload.prompt, sessionId: payload.engineSessionId,
             model: resolved.model, effort: resolved.effort, imagePaths: payload.imagePaths,
             protectedDirectory: this.dataDir,
@@ -1006,14 +1012,18 @@ export class EngineManager {
           const config = this.configStore.get().engines.codex;
           const legacy = { ...payload, sandbox: payload.codexSandbox, reasoningEffort: payload.codexReasoningEffort };
           const spec = buildCodexSpawnSpec(config, legacy, this.jobStore.jobsDir, jobId);
-          spec.env = engineProfileEnv(this.dataDir, 'codex');
+          spec.env = engineRuntimeEnv(this.dataDir, 'codex', config);
+          const profileOptions = codexProfileOptions(config);
           if (!/(?:^|[\\/])codex(?:\.exe)?$/i.test(spec.command)) {
-            return { ...spec, args: [...CODEX_PROFILE_OPTIONS, ...spec.args] };
+            return { ...spec, args: [...profileOptions, ...spec.args] };
           }
           const windowsSandboxOptions = process.platform === 'win32' ? ['-c', 'windows.sandbox=mxc'] : [];
           return { command: spec.command, cwd: spec.cwd, env: spec.env,
-            args: [...CODEX_PROFILE_OPTIONS, ...windowsSandboxOptions, 'app-server', '--listen', 'stdio://'],
+            args: [...profileOptions, ...windowsSandboxOptions, 'app-server', '--listen', 'stdio://'],
             nativeTurn: (io) => codexNativeTurn(io, {
+              ephemeral: payload.transient,
+              threadName: config.connectionMode === 'local' && !payload.transient && !payload.engineSessionId
+                ? this.sessionStore.get(payload.sessionId)?.title : undefined,
               cwd: payload.cwd, prompt: payload.prompt, threadId: payload.engineSessionId,
               model: payload.model || config.defaultModel, effort: legacy.reasoningEffort ?? config.defaultReasoningEffort,
               imagePaths: payload.imagePaths,
@@ -1028,7 +1038,7 @@ export class EngineManager {
         },
         onJsonEvent: ({ jobId, payload, event, state, store }) =>
           parseCodexJsonEvent(event, jobId, state, store, this.createHooks('codex', jobId, payload),
-            engineProfilePath(this.dataDir, 'codex')),
+            engineRuntimeHome(this.dataDir, 'codex', this.configStore.get().engines.codex)),
         onStderrLine: ({ jobId, payload, line, state, store }) => parseCodexStderrLine(line, jobId, state, store, {
           onSessionBound: (sid) => this.handleEngineSessionBound('codex', payload, sid),
         }),
@@ -1479,7 +1489,7 @@ export class EngineManager {
     originalPrompt: string,
   ): { prompt: string; previewCount: number; receipt?: ContextReceipt } {
     const preview = readExternalThreadPreview('codex', lockedEngineSessionId, 14,
-      engineProfilePath(this.dataDir, 'codex'));
+      engineRuntimeHome(this.dataDir, 'codex', this.configStore.get().engines.codex));
     const previewMessages: ChatMessage[] = preview.map((turn, index) => ({
       id: `external-${lockedEngineSessionId}-${index}`,
       role: turn.role,
@@ -2035,6 +2045,7 @@ export class EngineManager {
     agent: AgentId,
     jobId: string,
     payload: {
+      transient?: boolean;
       sessionId: string;
       messageId: string;
       hookKey?: string;
@@ -2070,9 +2081,9 @@ export class EngineManager {
     if (status === 'completed') {
       this.usageStore.recordCompletion(agent, durationMs, state.usage);
     } else if (status === 'rate_limited') {
-      this.usageStore.recordError(agent, error || 'Rate limited', true);
+      this.usageStore.recordError(agent, error || 'Rate limited', true, durationMs, state.usage);
     } else if (status === 'failed') {
-      this.usageStore.recordError(agent, error || 'Failed', false);
+      this.usageStore.recordError(agent, error || 'Failed', false, durationMs, state.usage);
     }
 
     // Collapse near-simultaneous worker completions into one trailing metadata read.
@@ -2105,7 +2116,9 @@ export class EngineManager {
         deniedActions: state.deniedActions,
         usage: state.usage,
         durationMs,
-        engineSessionId: state.engineSessionId,
+        // An ephemeral thread ID remains useful in the job log, but cannot
+        // be resumed by an operation follow-up or a later Council round.
+        engineSessionId: payload.transient ? null : state.engineSessionId,
       };
       try {
         custom.onFinished?.(info);
@@ -2360,6 +2373,7 @@ export class EngineManager {
           sessionId: request.sessionId,
           messageId: newId('msg-guardian'),
           cwd,
+          transient: true,
           label: 'ai-guardian-review',
           prompt: buildAiGuardianPrompt(request),
           engineSessionId: null,
@@ -2706,11 +2720,12 @@ export class EngineManager {
                   command: redactText(command.command).slice(0, 1500),
                   error: redactText(reason).slice(0, 1500),
                   exitCode: exitCode ?? null,
-                  stdout: redactText(stdout || output).slice(-4000),
+                  stdout: redactText(stdout ?? output).slice(-4000),
                   stderr: redactText(stderr ?? '').slice(-4000),
                 }),
               ].join('\n');
               const job = this.startEngineJob(info.agent, {
+                transient: true,
                 sessionId: input.sessionId,
                 messageId: newId('msg-command-diagnosis'),
                 cwd: plan.workspace,
@@ -2913,11 +2928,13 @@ export class EngineManager {
           else output.onTextReplace(finalText);
         }
       }
+      const usage = sumUsage([info.usage, followUp.usage]);
+      if (usage) usage.lastInputTokens = followUp.usage?.lastInputTokens ?? followUp.usage?.inputTokens ?? 0;
       return {
         ...info, status: timeout || unresolved ? 'failed' : followUp.status,
         error: timeout ? timedOut : unresolved ? info.error : followUp.error,
         engineSessionId: followUp.engineSessionId ?? info.engineSessionId,
-        usage: sumUsage([info.usage, followUp.usage]),
+        usage,
         durationMs: info.durationMs + followUp.durationMs,
         failureKind: unresolved ? info.failureKind : followUp.failureKind,
         workspaceOperation: info.workspaceOperation || followUp.workspaceOperation,
@@ -2938,6 +2955,13 @@ export class EngineManager {
       /Antigravity 权限被拦截。操作：|FS_SANDBOX_DENIED|file access denied under (?:read-only|workspace-write) mode/i.test(info.error ?? '');
     const missingConclusion = this.liveToolJobs.has(info.jobId) && info.failureKind === 'empty_output_exit_0';
     if (!blocked && !missingConclusion) return;
+    if (missingConclusion) {
+      // Starting a tool call proves neither authorization nor execution. Only
+      // continue with "applied" when every operation has a matching receipt.
+      const audits = this.sessionStore.get(input.sessionId)?.messages.find(message => message.id === input.messageId)
+        ?.approvals?.filter(entry => entry.jobId === info.jobId);
+      if (!audits?.length || audits.some(entry => entry.decision === 'deny' || entry.outcome?.status !== 'applied')) return;
+    }
     const reason = missingConclusion ? '工具已返回操作回执，原生轮次未给出结论。' : info.error || '原生工具受到执行策略限制。';
     const status = missingConclusion ? 'completed' : info.status;
     return this.continueWorkspaceTask({
@@ -3198,13 +3222,16 @@ export class EngineManager {
       : undefined;
     if (input.edit && !nativeCodexAccess) input = { ...input, prompt: `${input.prompt}\n\n${editPrompt(input.edit.token, input.edit.scopes,
       input.edit.lead, this.canRunWithoutCommandSandbox(input))}` };
-    if (process.platform === 'win32' && input.workspaceReads) {
-      input = { ...input, prompt: input.prompt + '\n\nWindows: prefer the supplied workspace reads. For PowerShell in ConstrainedLanguage, use simple cmdlets and plain text. Avoid custom object casts, .NET constructors and encoding setup. On a type restriction, retry a safe read in plain text. Never repeat a write without checking its receipt.' };
+    if (process.platform === 'win32' && input.workspaceReads && !input.engineSessionId &&
+        !/^(?:你好|您好|嗨|在吗|谢谢|hi|hello|hey|thanks)[！!。.?？\s]*$/i.test(input.prompt.trim())) {
+      input = { ...input, prompt: input.prompt + '\n\nWindows: prefer workspace reads or simple PowerShell cmdlets (ConstrainedLanguage). Check receipts before retrying writes.' };
     }
     // Keep scoped workers, internal jobs, and compatibility adapters read-only.
     // Only an eligible Codex task receives the native workspace sandbox.
     input = {
       ...input, ...approvalAccess('read-only'), antiSandbox: true,
+      transient: !!input.transient && !input.engineSessionId &&
+        canUseEphemeralThread(agent, this.configStore.get().engines[agent]),
       allowNetworkAccess: false, dshApprovalPolicy: 'never', nativeCodexAccess,
     };
     return this.runnerFor(agent).submit(input);
@@ -3217,6 +3244,39 @@ export class EngineManager {
       if (isInsideWorkspace(root, profile) || isInsideWorkspace(profile, root)) return false;
       return /(?:^|[\\/])codex(?:\.exe)?$/i.test(resolveCodexExe(this.configStore.get().engines.codex));
     } catch { return false; }
+  }
+
+  /** Host integrations own all mutations. A worker cannot supply a policy, tool endpoint, or thread ID. */
+  async runHostReview(sessionId: string, agent: AgentId, prompt: string, model?: string, signal?: AbortSignal) {
+    const session = this.sessionStore.get(sessionId);
+    if (!session || !prompt.trim()) throw new Error('A review needs a session and a prompt.');
+    signal?.throwIfAborted();
+    const events = new Map<string, ToolEventItem>();
+    const job = this.startEngineJob(agent, {
+      sessionId, messageId: newId('host-review'), cwd: this.requireValidWorkspace(session), label: 'host-review',
+      prompt: ['Read-only review for a host agent. Never delegate. Return proposed changes and requests for missing permissions to the host.',
+        prompt, workerOutcomeHint].join('\n\n'),
+      engineSessionId: null, workspaceReads: true, readSignal: signal, transient: true, model,
+    }, {
+      onToolEvent: (label, detail, status = 'done', meta) => {
+        const event = makeToolEventItem(label, detail, status, meta);
+        events.set(event.id, event);
+      },
+    });
+    const cancel = () => this.cancelJob(job.jobId);
+    signal?.addEventListener('abort', cancel, { once: true });
+    try {
+      const { status, finalText, error, durationMs, usage, failureKind } = await job.done;
+      const toolEvents = [...events.values()];
+      const assessment = assessWorker({ prompt, status, text: finalText, toolEvents, failureKind });
+      const incomplete = assessment.outcome === 'blocked' || assessment.outcome === 'partial';
+      return {
+        status: status === 'completed' && incomplete ? 'failed' as const : status,
+        error: error ? redactText(error).slice(0, 1500) : assessment.reason, outcome: assessment.outcome,
+        text: redactText(assessment.text).slice(0, 12000), truncated: assessment.text.length > 12000,
+        evidence: workerEvidence(toolEvents), durationMs, usage,
+      };
+    } finally { signal?.removeEventListener('abort', cancel); }
   }
 
   private startEngineJob(
@@ -4118,6 +4178,7 @@ export class EngineManager {
         ? this.buildWorkerPromptWithContext(currentSession, delegation, completedByPlanId)
         : delegation.prompt;
       const workerInput: EngineJobInput = {
+        transient: true,
         sessionId: run.sessionId,
         messageId: run.messageId,
         cwd,
@@ -4225,7 +4286,11 @@ export class EngineManager {
   }
 
   private aggregateLeadUsage(run: LeadRunState): TokenUsage | undefined {
-    return sumUsage(run.results.map((result) => result.usage));
+    const usage = sumUsage(run.results.map((result) => result.usage));
+    const lastLead = [...run.results].reverse().find(result =>
+      result.agent === run.leadAgent && !run.subtaskJobIds.has(result.jobId) && result.usage)?.usage;
+    if (usage) usage.lastInputTokens = lastLead?.lastInputTokens ?? lastLead?.inputTokens ?? 0;
+    return usage;
   }
 
   private finalizeLeadRun(run: LeadRunState, status: LeadJobStatus, error?: string): void {
@@ -4875,6 +4940,7 @@ export class EngineManager {
           sessionId: run.sessionId,
           messageId: run.messageId,
           cwd: verdictCwd, workspaceReads: true,
+          transient: true,
           label: `council-verdict: ${userPrompt.slice(0, 48)}`,
           prompt: verdictPrompt,
           imagePaths,
@@ -5081,6 +5147,7 @@ export class EngineManager {
           sessionId: run.sessionId,
           messageId: run.messageId,
           cwd: opts.cwd, workspaceReads: true,
+          transient: true,
           label: opts.label,
           prompt: opts.prompt,
           engineSessionId: opts.engineSessionId ?? null,
@@ -5565,7 +5632,8 @@ export class EngineManager {
       config,
       this.modelCatalog.anti,
     );
-    const engineSessionId = session.engineSessions[agent] ?? null;
+    const transient = canUseEphemeralThread(agent, config.engines[agent]);
+    const engineSessionId = transient ? null : session.engineSessions[agent] ?? null;
     const handoffMessages = opts.snapshotMessages ?? session.messages;
     const staticMemory = this.loadStaticPromptMemory(session.workspacePath);
     const blackboardCapsule = compileBlackboardCapsule({
@@ -5682,7 +5750,7 @@ export class EngineManager {
         );
       },
       onSessionBound: (engineSessionBoundId) => {
-        this.bindEngineSession(session.id, assistantMsgId, agent, engineSessionBoundId);
+        if (!transient) this.bindEngineSession(session.id, assistantMsgId, agent, engineSessionBoundId);
       },
       onTextDelta: output.onTextDelta,
       onTextReplace: output.onTextReplace,
@@ -5731,7 +5799,7 @@ export class EngineManager {
         let finalMessage = updated;
         if (info.status === 'completed') {
           const current = this.sessionStore.get(session.id);
-          if (current) {
+          if (current && !transient) {
             this.recordCompletedThreadSync(
               session.id,
               agent,
@@ -5775,6 +5843,7 @@ export class EngineManager {
           messageId: assistantMsgId,
           cwd,
           workspaceReads: true, readSignal: run.abortController.signal,
+          transient,
           label: `meeting:${agent}:${opts.turnIndex}`,
           prompt: effectivePrompt,
           engineSessionId,
@@ -6251,7 +6320,8 @@ export class EngineManager {
     );
     const meetingRunId = newId('meeting');
     const messageId = newId('msg-a');
-    const engineSessionId = session.engineSessions[agent] ?? null;
+    const transient = canUseEphemeralThread(agent, config.engines[agent]);
+    const engineSessionId = transient ? null : session.engineSessions[agent] ?? null;
     const assistantMsg: ChatMessage = {
       id: messageId,
       runId: meetingRunId,
@@ -6292,7 +6362,7 @@ export class EngineManager {
         }, false);
       },
       onSessionBound: (engineSessionBoundId) => {
-        this.bindEngineSession(session.id, messageId, agent, engineSessionBoundId);
+        if (!transient) this.bindEngineSession(session.id, messageId, agent, engineSessionBoundId);
       },
       onTextDelta: output.onTextDelta,
       onTextReplace: output.onTextReplace,
@@ -6309,6 +6379,7 @@ export class EngineManager {
           messageId,
           cwd,
           workspaceReads: true,
+          transient,
           label: 'meeting:summary',
           prompt: buildMeetingSummaryPrompt({ agent, transcript }),
           engineSessionId,
@@ -6335,7 +6406,7 @@ export class EngineManager {
           if (artifactPath) message.artifactPath = artifactPath;
         }
       }, true);
-      if (info.status === 'completed' && updated) {
+      if (info.status === 'completed' && updated && !transient) {
         this.recordCompletedThreadSync(
           session.id,
           agent,
@@ -6345,6 +6416,8 @@ export class EngineManager {
         );
         const current = this.sessionStore.get(session.id);
         if (current) this.sessionStore.markAgentSynced(session.id, agent, current.messages.length);
+      }
+      if (info.status === 'completed' && updated) {
         this.refreshBlackboardAndSuggestions(session.id, messageId, 'completed');
         if (options.pinToBlackboard) this.pinMeetingConclusions(session.id, updated.text);
       }
@@ -6580,7 +6653,36 @@ export class EngineManager {
   saveConfig(next: AppConfig): AppConfig {
     const previous = this.configStore.get();
     const previousApproval = previous.approvals;
-    const saved = this.configStore.save(next);
+    const engines = structuredClone(next.engines);
+    const changed = AGENT_IDS.filter(agent => {
+      const mode = engines[agent].connectionMode ?? previous.engines[agent].connectionMode ?? 'isolated';
+      if (mode !== 'isolated' && mode !== 'local') throw new Error('无效的引擎接入方式。 / Invalid connection mode.');
+      engines[agent].connectionMode = mode;
+      return mode !== (previous.engines[agent].connectionMode ?? 'isolated');
+    });
+    if (changed.length) {
+      // A run may dispatch its next stage between two jobs. Pin the entire
+      // run to the account source it started with, including pending approvals.
+      const busy = AGENT_IDS.some(agent => {
+        const stats = this.runnerFor(agent).getStats();
+        return stats.activeJobs || stats.queuedJobs;
+      });
+      if (busy || this.leadRuns.size || this.meetingRuns.size || this.councilRuns.size ||
+          this.leadRetries.size || this.councilRetries.size || this.directApprovals.size ||
+          this.pendingWorkspaceOperations.size || this.dispatchingPrompts.size || this.nativeGuidanceInFlight.size ||
+          this.approvalBroker.listPendingApprovals().length || changed.some(agent => this.browserSignIns.has(agent))) {
+        throw new Error('请等任务、审批和登录结束后再切换接入方式。 / Finish running tasks, approvals and sign-in before switching.');
+      }
+    }
+    const saved = this.configStore.save({ ...next, engines });
+    if (changed.length) {
+      for (const sessionId of this.sessionStore.setConnectionModes(saved.engines)) {
+        this.approvalBroker.forgetSession(sessionId);
+      }
+      for (const agent of changed) {
+        this.usageStore.clearRateLimit(agent);
+      }
+    }
     if (JSON.stringify(previousApproval) !== JSON.stringify(saved.approvals)) {
       this.approvalGeneration++;
       this.cancelWorkspaceOperations();
@@ -6649,6 +6751,7 @@ export class EngineManager {
     let changed = false;
     for (const agent of candidates) {
       if (checks.some((check) => check.agent === agent && check.ok) &&
+          latest.engines[agent].connectionMode === detected.engines[agent].connectionMode &&
           latest.engines[agent].exePath === detected.engines[agent].exePath) {
         latest.engines[agent].enabled = true;
         changed = true;
@@ -6678,7 +6781,7 @@ export class EngineManager {
   getSession(sessionId: string): ChatSession | null {
     const session = this.sessionStore.get(sessionId);
     if (!session) return null;
-    const codexHome = engineProfilePath(this.dataDir, 'codex');
+    const codexHome = engineRuntimeHome(this.dataDir, 'codex', this.configStore.get().engines.codex);
     for (const message of session.messages) restoreCodexImageOutputs(message, codexHome);
     if (!session.messages.some((message) => message.approvals?.some((entry) => !entry.outcome && entry.decision !== 'deny'))) return session;
     const outcomes = new Map(this.approvalBroker.listApprovalAudit()
@@ -8111,7 +8214,7 @@ export class EngineManager {
         configured = Boolean(detectedPath && cfg.engines.opencode.enabled);
       } else if (agent === 'claude') {
         detectedPath = claudePath(cfg.engines.claude);
-        configured = Boolean(detectedPath && cfg.engines.claude.enabled && claudeHasApiKey());
+        configured = Boolean(detectedPath && cfg.engines.claude.enabled && (cfg.engines.claude.connectionMode === 'local' || claudeHasApiKey()));
       } else {
         detectedPath = cfg.engines.dsh.exePath;
         configured = Boolean(detectedPath && existsSync(detectedPath));
@@ -8152,6 +8255,7 @@ export class EngineManager {
         lastError: usage.lastError,
         rateLimitUntil: isRateLimited ? usage.rateLimitUntil : undefined,
         todayCalls: usage.calls,
+        todayUnreportedCalls: usage.unreportedCalls ?? 0,
         todayInputTokens: usage.inputTokens,
         todayOutputTokens: usage.outputTokens,
         todayCachedTokens: usage.cachedInputTokens,
@@ -8198,7 +8302,7 @@ export class EngineManager {
       const cfg=this.configStore.get().engines.anti;
       if (!cfg.exePath || !existsSync(cfg.exePath) || cfg.enabled===false || this.updates.info('anti',cfg.exePath).busy) return [];
       try {
-        const env=engineProfileEnv(this.dataDir,'anti');
+        const env=engineRuntimeEnv(this.dataDir,'anti',cfg);
         requireIsolatedAgy(cfg.exePath,env);
         const res=await runQuickCommand(cfg.exePath,['usage'],{cwd:env.HOME!,env,timeoutMs:15000});
         if(signal.aborted)return [];
@@ -8221,7 +8325,7 @@ export class EngineManager {
       const cfg=this.configStore.get().engines.anti;
       if (!cfg.exePath || !existsSync(cfg.exePath) || cfg.enabled===false || this.updates.info('anti',cfg.exePath).busy) return [];
       try{
-        const env=engineProfileEnv(this.dataDir,'anti');
+        const env=engineRuntimeEnv(this.dataDir,'anti',cfg);
         requireIsolatedAgy(cfg.exePath,env);
         const res=await runQuickCommand(cfg.exePath,['models'],{cwd:env.HOME!,env,timeoutMs:15000});
         if(signal.aborted)return [];
@@ -8242,15 +8346,16 @@ export class EngineManager {
     return this.refreshTracker.once('codex',async()=>{
       if(!this.agentEnabled('codex'))return;
       const signal=this.refreshTracker.signal;
-      const home=engineProfilePath(this.dataDir,'codex');
+      const config = this.configStore.get().engines.codex;
+      const home = engineRuntimeHome(this.dataDir,'codex',config);
       let live:CodexCatalog={};
       try{
         await this.checkCodexClient(signal);
         if (signal.aborted) return;
         const path=resolveCodexExe(this.configStore.get().engines.codex);
         if(this.shouldAutoStartBackgroundServices() && /(?:^|[\\/])codex(?:\.exe)?$/i.test(path))
-          live=await queryCodexCatalog(path,this.dataDir,signal);
-      }catch{ /* The isolated cache is still useful offline. */ }
+          live=await queryCodexCatalog(path,this.dataDir,signal,config);
+      }catch{ /* Fall back to the selected profile's cache. */ }
       if(signal.aborted)return;
       if(live.models?.length){
         this.modelCatalog.codex=live.models;
@@ -8284,7 +8389,7 @@ export class EngineManager {
       const cfg=this.configStore.get();
       if(!this.agentEnabled(agent,cfg))return;
       const signal=this.refreshTracker.signal;
-      const key=(agent==='claude' ? process.env.ANTHROPIC_API_KEY :
+      const key=(agent==='claude' ? (cfg.engines.claude.connectionMode === 'local' ? undefined : process.env.ANTHROPIC_API_KEY) :
         cfg.engines.dsh.apiKey?.trim() || process.env.DEEPSEEK_API_KEY)?.trim();
       const base=agent==='dsh' ? cfg.engines.dsh.balanceApiBase || process.env.DEEPSEEK_BASE_URL : process.env.ANTHROPIC_BASE_URL;
       const official=agent==='claude' ? 'https://api.anthropic.com' : 'https://api.deepseek.com';
@@ -8308,7 +8413,7 @@ export class EngineManager {
         }
       }
       if(agent==='dsh'){
-        const local=await recentDshModels(engineProfilePath(this.dataDir,'dsh'),signal);
+        const local=await recentDshModels(engineRuntimeHome(this.dataDir,'dsh',cfg.engines.dsh),signal);
         if (signal.aborted) return;
         this.modelCatalog.dsh=local.models;
         this.refreshTracker.mark('dsh','models',local.history?'history':'builtin',issue);
@@ -8331,6 +8436,17 @@ export class EngineManager {
     return this.getEngineStatuses();
   }
 
+  private openCodeQueryDirectory(fallback: string): string {
+    // Standalone commands register their working directory in the provider DB.
+    // Never register Tape's internal launch folder when using the user's client.
+    const { engines, defaultWorkspace } = this.configStore.get();
+    if (engines.opencode.connectionMode !== 'local') return fallback;
+    try {
+      if (isAbsolute(defaultWorkspace) && statSync(defaultWorkspace).isDirectory()) return defaultWorkspace;
+    } catch { /* A recent workspace can be offline. */ }
+    return engineRuntimeEnv(this.dataDir, 'opencode', engines.opencode).HOME!;
+  }
+
   private refreshOpenCodeModels(includeDisabled = false): Promise<ModelOption[]> {
     const config = this.configStore.get().engines.opencode;
     const path = openCodePath(config);
@@ -8341,15 +8457,13 @@ export class EngineManager {
     const request = Promise.resolve().then(async () => {
       const spec = openCodeProcess(config, this.dataDir);
       const catalog = await runQuickCommand(spec.command, ['models', '--standalone'], {
-        cwd: spec.cwd, env: spec.env, timeoutMs: 12_000,
+        cwd: this.openCodeQueryDirectory(spec.cwd), env: spec.env, timeoutMs: 12_000,
       });
-      if (catalog.code !== 0) throw new Error('OpenCode 模型目录暂不可用。');
-      const models = [...new Set(catalog.stdout.split(/\r?\n/).map((line) => line.trim()))]
-        .filter((id) => /^[\w.-]+\/[\w./:+-]+$/.test(id)).map((id) => ({ id, label: id }));
+      const models = openCodeCatalog(catalog);
       const current = this.configStore.get().engines.opencode;
       if(signal.aborted)return [];
       if(!models.length)throw Error('OpenCode model catalog empty');
-      if (current.enabled === config.enabled && openCodePath(current) === path) {
+      if (current.connectionMode === config.connectionMode && current.enabled === config.enabled && openCodePath(current) === path) {
         // CLI catalogs omit ACP thought-level variants. Keep only those with a current base.
         const ids = new Set(models.map(m => m.id));
         const variants = this.modelCatalog.opencode.filter(m => m.label.includes(' · ') &&
@@ -8530,6 +8644,9 @@ export class EngineManager {
   }
 
   async openEngineSignIn(agent: AgentId, openBrowser: (url: string) => Promise<void>) {
+    if (this.configStore.get().engines[agent].connectionMode === 'local') {
+      throw new Error('本机模式请在对应客户端登录。 / Sign in through the local client.');
+    }
     if (process.platform !== 'win32' || agent === 'claude') {
       throw new Error('此平台使用独立的 API Key 或 CLI 登录方式。');
     }
@@ -8576,14 +8693,14 @@ export class EngineManager {
     const path = openCodePath(config.engines.opencode);
     if (!path) return { agent: 'opencode', ok: false, detail: 'OpenCode executable not found' };
     if (!check) return { agent: 'opencode', ok: true, path, detail: 'OpenCode executable found' };
-    const env = engineProfileEnv(this.dataDir, 'opencode', process.env, config.engines.opencode.credentialEnv);
+    const { env = {}, cwd } = openCodeProcess(config.engines.opencode, this.dataDir);
     const result = await runQuickCommand(path, ['--version'], { cwd: this.appRoot, env });
     const version = result.stdout.trim();
     if (result.code !== 0 || !supportsManagedOpenCode(version)) {
       return { agent: 'opencode', path, version, ok: false, detail: 'Tape managed mode requires OpenCode 2.4 or later in the 2.x series' };
     }
     const auth = await runQuickCommand(path, ['auth', 'list', '--format', 'json', '--standalone'], {
-      cwd: env.HOME!, env, timeoutMs: 5000,
+      cwd: this.openCodeQueryDirectory(cwd), env, timeoutMs: 5000,
     });
     let authStatus: HealthProbeResult['authStatus'] = 'unknown';
     if (auth.code === 0 || auth.code === 124) {
@@ -8596,7 +8713,8 @@ export class EngineManager {
     const base = { agent: 'opencode' as const, path, version, authStatus };
     if (check === 'account') {
       return { ...base, ok: authStatus !== 'unknown', detail: authStatus === 'credential-stored'
-        ? '已连接提供商。' : authStatus === 'signed-out' ? '请在 Tape 连接 OpenCode 提供商。' : '无法确认 OpenCode 提供商状态。' };
+        ? '已连接提供商。' : authStatus === 'signed-out' ? (config.engines.opencode.connectionMode === 'local'
+          ? '请在本机 OpenCode 连接提供商。' : '请在 Tape 连接 OpenCode 提供商。') : '无法确认 OpenCode 提供商状态。' };
     }
     try {
       await checkOpenCodeConnection(config.engines.opencode, this.dataDir);
@@ -8611,7 +8729,8 @@ export class EngineManager {
 
   async probeEngine(agent: AgentId, liveCheck: boolean | 'account' = true): Promise<HealthProbeResult> {
     const cfg = this.configStore.get();
-    const env = liveCheck ? engineProfileEnv(this.dataDir, agent) : undefined;
+    const local = cfg.engines[agent].connectionMode === 'local';
+    const env = liveCheck ? engineRuntimeEnv(this.dataDir, agent, cfg.engines[agent]) : undefined;
 
     if (agent === 'claude') {
       const path = claudePath(cfg.engines.claude);
@@ -8620,6 +8739,14 @@ export class EngineManager {
       const version = ver?.stdout.trim();
       if (ver && (ver.code !== 0 || !supportsManagedClaude(version ?? ''))) {
         return { agent, path, version, ok: false, detail: 'Tape 需要 Claude Code 2.1.286 或更新的 2.x 版本。' };
+      }
+      if (local) {
+        if (!liveCheck) return { agent, path, ok: true, detail: '已找到 Claude Code' };
+        const auth = await runQuickCommand(path, ['auth', 'status'], { cwd: env!.HOME!, env, timeoutMs: 5000 });
+        const ok = auth.code === 0;
+        return { agent, path, version, ok, transport: 'stream-json',
+          authStatus: ok ? 'credential-stored' : auth.code === 1 ? 'signed-out' : 'unknown',
+          detail: ok ? '已检测到本机 Claude Code 登录。' : '请在本机 Claude Code 检查登录状态。' };
       }
       const ok = claudeHasApiKey();
       return { agent, path, version, ok, transport: 'stream-json', authStatus: ok ? 'credential-stored' : 'signed-out', detail: ok
@@ -8644,7 +8771,7 @@ export class EngineManager {
           return { agent, path: exe, version, ok: false, detail: 'Tape 的独立登录需要 Antigravity CLI 1.5.16 或更新的 1.x 版本。' };
         }
         const auth = await runQuickCommand(exe, ['login', '--status'], { cwd: env!.HOME!, env, timeoutMs: 5000 });
-        if (auth.code !== 0) return { agent, path: exe, version, ok: false, authStatus: 'signed-out', detail: '请先在 Tape 登录 Antigravity。' };
+        if (auth.code !== 0) return { agent, path: exe, version, ok: false, authStatus: 'signed-out', detail: local ? '请在本机 Antigravity CLI 登录。' : '请先在 Tape 登录 Antigravity。' };
       }
       const quotaLines = liveCheck === 'account' ? undefined : await this.refreshAgyQuota();
       if (liveCheck !== 'account' && quotaLines?.length && !this.refreshTracker.info('anti','quota')?.issue)
@@ -8675,11 +8802,11 @@ export class EngineManager {
       const ver = await runQuickCommand(exe, ['--version'], { cwd: env!.HOME!, env });
       let credentialStored = false;
       if (ver.code === 0) {
-        const auth = await runQuickCommand(exe, [...CODEX_PROFILE_OPTIONS, 'login', 'status'], {
+        const auth = await runQuickCommand(exe, [...codexProfileOptions(cfg.engines.codex), 'login', 'status'], {
           cwd: env!.HOME!, env, timeoutMs: 5000,
         });
         if (auth.code !== 0 && !env?.OPENAI_API_KEY) {
-          return { agent, path: exe, version: ver.stdout.trim(), ok: false, authStatus: 'signed-out', detail: '请先在 Tape 登录 Codex。' };
+          return { agent, path: exe, version: ver.stdout.trim(), ok: false, authStatus: 'signed-out', detail: local ? '请在本机 Codex CLI 登录。' : '请先在 Tape 登录 Codex。' };
         }
         credentialStored = auth.code === 0;
       }
@@ -8722,7 +8849,7 @@ export class EngineManager {
     if (usesDefaultAccount && authStatus && authStatus !== 'credential-stored') {
       return {
         agent, path: dsh.exePath, version, authStatus, ok: false,
-        detail: authStatus === 'signed-out' ? DSH_SIGN_IN_REQUIRED : 'DeepSeek CLI 已启动，Tape 登录状态未能验证。',
+        detail: authStatus === 'signed-out' ? (local ? DSH_LOCAL_SIGN_IN_REQUIRED : DSH_SIGN_IN_REQUIRED) : 'DeepSeek CLI 已启动，Tape 登录状态未能验证。',
       };
     }
     return {
@@ -8731,7 +8858,7 @@ export class EngineManager {
       version,
       path: dsh.exePath,
       ...(authStatus ? { authStatus } : {}),
-      detail: authStatus === 'credential-stored' ? '已检测到 Tape 专用 DeepSeek 登录记录。' : 'DSH CLI 版本检查通过。',
+      detail: authStatus === 'credential-stored' ? (local ? '已检测到本机 DeepSeek 登录记录。' : '已检测到 Tape 专用 DeepSeek 登录记录。') : 'DSH CLI 版本检查通过。',
     };
   }
 }

@@ -2,7 +2,7 @@ import { TAPE_VERSION } from '../shared/version';
 import { spawn } from 'node:child_process';
 import type { AgentId, ModelOption, RefreshInfo } from '../shared/types';
 import { parseCodexRateLimits, type CodexQuotaSnapshot } from './discovery';
-import { CODEX_PROFILE_OPTIONS, engineProfileEnv } from './engine-profile';
+import { codexProfileOptions, engineRuntimeEnv } from './engine-profile';
 
 type RecordData = Record<string,unknown>;
 function object(v:unknown):RecordData {
@@ -40,11 +40,11 @@ export function nativeLimits(raw:unknown):CodexQuotaSnapshot {
 
 export interface CodexCatalog {models?:ModelOption[];quota?:CodexQuotaSnapshot}
 // Metadata only: no workspace, thread/start, resume, model turn, or permission grant.
-export async function queryCodexCatalog(exe:string,dataDir:string,signal?:AbortSignal):Promise<CodexCatalog>{
-  const env=engineProfileEnv(dataDir,'codex');
+export async function queryCodexCatalog(exe:string,dataDir:string,signal?:AbortSignal,config: Pick<import('../shared/types').CodexEngineConfig,'connectionMode'> = {}):Promise<CodexCatalog>{
+  const env=engineRuntimeEnv(dataDir,'codex',config);
   if(signal?.aborted)return {};
   return new Promise(resolve=>{
-    const child=spawn(exe,[...CODEX_PROFILE_OPTIONS,'app-server','--listen','stdio://'],{
+    const child=spawn(exe,[...codexProfileOptions(config),'app-server','--listen','stdio://'],{
       env,cwd:env.HOME,windowsHide:true,stdio:['pipe','pipe','ignore']
     });
     const result:CodexCatalog={};

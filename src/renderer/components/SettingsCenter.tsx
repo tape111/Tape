@@ -4,7 +4,7 @@ import { AGENT_CATALOG, AGENT_IDS as AGENTS, isAgentId } from '../../shared/agen
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Bell, Check, ChevronDown, Cpu, FolderOpen, Network, Search, ShieldCheck, Sliders, Terminal, UsersRound, X } from 'lucide-react';
 import type { AgentId, AppConfig, AppDefaultsConfig, AppUiConfig, ApprovalAuditEntry, ApprovalRule,
-  ChatMode, EngineStatusSnapshot, HealthProbeResult, MeetingConfig, RuntimeInfoSnapshot } from '../../shared/types';
+  ChatMode, EngineConnectionMode, EngineStatusSnapshot, HealthProbeResult, MeetingConfig, RuntimeInfoSnapshot } from '../../shared/types';
 import { MAX_AUTO_MEETING_TURNS, MAX_RELAY_ROUNDS, normalizeMeetingConfig } from '../../core/meeting-protocol';
 import { desktopApprovalMode, type DesktopApprovalMode } from '../../shared/approval-access';
 import { interfaceText, useLocale } from '../utils/locale';
@@ -217,7 +217,7 @@ function NumberField({ title, value, min, max, change, detail }: {
 }
 
 type Group = { page: SettingsTab; title: string; keywords: string; content: ReactNode };
-const accountKeywords = '连接与账户 引擎 Antigravity Codex DSH DeepSeek OpenCode Claude 设置 CLI 路径 登录 凭据 模型 并发 推理 超时 自动更新 额度 版本 update version quota Connections accounts executable path sign-in credentials reasoning concurrency timeout';
+const accountKeywords = '连接与账户 引擎 Antigravity Codex DSH DeepSeek OpenCode Claude 设置 CLI 路径 登录 凭据 模型 并发 推理 超时 自动更新 额度 版本 接入方式 本机账号 独立环境 local isolated connection mode update version quota Connections accounts executable path sign-in credentials reasoning concurrency timeout';
 
 function TapeUpdatePanel({ dirty }: { dirty: boolean }) {
   const { t, locale } = useLocale();
@@ -403,6 +403,20 @@ export function SettingsCenter(props: Props) {
   const agentOptions = AGENTS.map((id) => [id, AGENT_META[id].name] as const);
   const snapshot = props.engines.find(({ agent }) => agent === selectedEngine);
   const engine = draft.engines[selectedEngine];
+  const local = engine.connectionMode === 'local';
+  const modeChanged = local !== (props.config.engines[selectedEngine].connectionMode === 'local');
+  const localHelp = {
+    codex: t('沿用 Codex CLI 登录。普通对话可能出现在本机历史中，临时协作任务不保存线程。',
+      'Uses the Codex CLI sign-in. Direct chats can appear in local history. Temporary tasks use ephemeral threads.'),
+    anti: t('沿用 agy 登录，每个会话单独启动进程。本机配置和历史可能共用。',
+      'Uses your agy sign-in with a separate process per session. Settings and history may be shared.'),
+    dsh: t('沿用 DeepSeek Harness 的资料目录。检测也可能更新本机文件，已有自定义配置仍生效。',
+      'Uses your DeepSeek Harness profile. Checks may update local files. Custom settings still apply.'),
+    opencode: t('沿用 OpenCode 提供商和历史数据库。启动权限配置单独保存在 Tape。',
+      'Uses local OpenCode providers and history. Tape stores its launch permissions separately.'),
+    claude: t('沿用 Claude Code 登录，可能写入本机历史。不会传入 ANTHROPIC_API_KEY。',
+      'Uses your Claude Code sign-in and may save local history. Tape does not pass ANTHROPIC_API_KEY.'),
+  }[selectedEngine];
   const client = snapshot?.client;
   const maintain = (action: import('../../shared/types').ClientAction) => run('maintenance', async () => {
     const result = await window.agentHub.maintainClient(selectedEngine,action,locale === 'en-US');
@@ -425,10 +439,10 @@ export function SettingsCenter(props: Props) {
   const accountLabel = engineChanged ? t('有未保存的引擎配置', 'Unsaved engine settings')
     : waiting ? t('等待登录确认', 'Waiting for sign-in')
       : confirmedAccount ? selectedEngine === 'opencode' ? t('已连接提供商', 'Provider connected')
-        : selectedEngine === 'claude' ? t('密钥已配置', 'API key configured') : t('已登录', 'Signed in')
+        : selectedEngine === 'claude' && !local ? t('密钥已配置', 'API key configured') : t('已登录', 'Signed in')
         : checkingAccount === selectedAccountKey ? t('正在检查账户…', 'Checking account…')
           : probe?.authStatus === 'signed-out' ? selectedEngine === 'opencode' ? t('未连接提供商', 'No provider connected')
-            : selectedEngine === 'claude' ? t('未配置密钥', 'API key needed') : t('未登录', 'Signed out')
+            : selectedEngine === 'claude' && !local ? t('未配置密钥', 'API key needed') : t('未登录', 'Signed out')
             : probe && !probe.path && probe.authStatus !== 'unknown' ? t('未检测到引擎', 'Engine unavailable') : t('账户状态未确认', 'Account unconfirmed');
   useEffect(() => {
     if (!showAccount || engineChanged) return;
@@ -589,6 +603,16 @@ export function SettingsCenter(props: Props) {
       </div>
       <Toggle title={t('启用此引擎', 'Enable this engine')} value={engine.enabled ?? AGENT_CATALOG[selectedEngine].defaultEnabled}
         change={(enabled) => updateEngine(selectedEngine, { enabled })} />
+      <Choice<EngineConnectionMode> title={t('接入方式', 'Connection mode')} value={local ? 'local' : 'isolated'}
+        options={[[ 'local', t('本机账号（推荐）', 'Local account (recommended)') ],
+          [ 'isolated', t('Tape 独立环境', 'Isolated Tape profile') ]]}
+        change={(connectionMode) => updateEngine(selectedEngine, { connectionMode })}
+        detail={local ? localHelp : selectedEngine === 'claude'
+          ? t('使用 ANTHROPIC_API_KEY，历史单独保存在 Tape。', 'Uses ANTHROPIC_API_KEY with separate history in Tape.')
+          : t('在 Tape 单独登录。引擎配置和历史与原客户端分开保存。', 'Sign in separately in Tape. Engine settings and history stay separate from the original client.')} />
+      {modeChanged && <p className="settings-secondary" role="status">{t(
+        '保存后将断开此引擎的旧线程。Tape 聊天保留，继续对话时可能将已有上下文发给新账号。',
+        'Saving detaches old threads for this engine. Tape keeps the chat. Continuing may send prior context to the new account.')}</p>}
       <TextField title={t('可执行文件路径', 'Executable path')} value={engine.exePath} placeholder={snapshot?.detectedPath}
         change={(exePath) => updateEngine(selectedEngine, { exePath })} />
       <Row title={t('默认模型', 'Default model')}>
@@ -619,12 +643,12 @@ export function SettingsCenter(props: Props) {
             change={(apiKey) => updateEngine('dsh', { apiKey })} />
         </>}
         {selectedEngine === 'opencode' && <Row title={t('允许读取的凭据变量名', 'Allowed credential variable names')}
-          detail={t('只填变量名。留空时使用 Tape 的独立登录。', 'Enter variable names. Leave blank to use Tape’s separate sign-in.')}>
+          detail={t('只填变量名。留空时使用所选环境的提供商登录。', 'Enter variable names only. Leave blank to use the selected profile’s providers.')}>
           <input className="field-input" aria-label={t('凭据变量名', 'Credential variable names')}
             defaultValue={draft.engines.opencode.credentialEnv?.join(', ') ?? ''} placeholder="OPENAI_API_KEY, ANTHROPIC_API_KEY"
             onChange={(event) => updateEngine('opencode', { credentialEnv: event.target.value.split(/[\s,]+/).filter(Boolean) })} />
         </Row>}
-        {selectedEngine === 'claude' && <p className="settings-secondary">{t('启动 Tape 的环境需包含 ANTHROPIC_API_KEY。', 'Set ANTHROPIC_API_KEY before launching Tape.')}</p>}
+        {selectedEngine === 'claude' && !local && <p className="settings-secondary">{t('启动 Tape 的环境需包含 ANTHROPIC_API_KEY。', 'Set ANTHROPIC_API_KEY before launching Tape.')}</p>}
       </details>
       <div className="settings-inline-actions">
         <button type="button" className="pill-btn" disabled={Boolean(busy) || engineChanged} onClick={() => void run('probe', async () => {
@@ -633,7 +657,7 @@ export function SettingsCenter(props: Props) {
           setAccounts((current) => ({ ...current, [key]: result }));
           setFeedback({ error: !result.ok, text: interfaceText(locale, result.detail) });
         })}>{busy === 'probe' ? t('检测中…', 'Checking…') : t('检测连接', 'Check connection')}</button>
-        {selectedEngine !== 'claude' && (snapshot?.detectedPath || engine.exePath || probe?.path) && <button type="button" className="pill-btn"
+        {!local && selectedEngine !== 'claude' && (snapshot?.detectedPath || engine.exePath || probe?.path) && <button type="button" className="pill-btn"
           disabled={Boolean(busy) || engineChanged} onClick={() => void run('signin', async () => {
             const needsCode = await engineSignIn.open(selectedEngine);
             if (!needsCode) setFeedback({ error: false, text: selectedEngine === 'opencode'
@@ -666,11 +690,12 @@ export function SettingsCenter(props: Props) {
           : client.result === 'updated' ? t('上次更新','Last update') : client.result === 'unchanged' ? t('版本未变化','Version unchanged')
           : t('上次读取','Last checked')} · {new Date(client.checkedAt).toLocaleString(locale)}</p>}
       </>}
-      {engineSignIn.codeAgent === selectedEngine && <EngineSignInCodeField onSubmit={(code) => engineSignIn.submitCode(selectedEngine, code)} />}
-      {engineChanged && <p className="settings-secondary">{t('保存此引擎的配置后可以检测或登录。', 'Save this engine’s settings to check it or sign in.')}</p>}
+      {!local && engineSignIn.codeAgent === selectedEngine && <EngineSignInCodeField onSubmit={(code) => engineSignIn.submitCode(selectedEngine, code)} />}
+      {engineChanged ? <p className="settings-secondary">{t('保存后可检测连接。', 'Save to check the connection.')}</p>
+        : local && probe?.authStatus === 'signed-out' && <p className="settings-secondary">{t('请在本机客户端登录后重新检测。', 'Sign in through the local client, then check again.')}</p>}
     </>),
     group('engines', '自动接入与会话导入', 'Setup & import', '自动检测 已有对话 导入登录 setup auto detect import history', <>
-      <PlatformSetup key={draft.defaultWorkspace} workspace={draft.defaultWorkspace} probe={props.onProbe} detect={detect}
+      <PlatformSetup key={draft.defaultWorkspace + AGENTS.map(id => props.config.engines[id].connectionMode).join()} workspace={draft.defaultWorkspace} probe={props.onProbe} detect={detect}
         onImported={props.onImported} onSignInConfirmed={confirmSignIn} />
     </>),
     group('approvals', '执行权限', 'Execution permissions', '安全 类型 默认策略 AI 审核引擎 审核模型 沙箱 safety approvals permissions guardian reviewer sandbox', <>
@@ -722,6 +747,7 @@ export function SettingsCenter(props: Props) {
             <small>{new Date(entry.decidedAt).toLocaleString(locale)}
               {entry.actor && <> · {({
                 desktop: t('桌面确认', 'Desktop'), ai: t('AI 审核', 'AI review'), workspace: t('工作区权限', 'Workspace permissions'),
+                'full-access': t('完全权限自动放行', 'Full access'),
                 task: t('任务授权', 'Task permission'), rule: t('已记住的规则', 'Saved rule'), telegram: 'Telegram',
               })[entry.actor.channel]}</>} · {entry.decision === 'deny' ? t('已拒绝','Denied') :
               entry.outcome?.status === 'applied' ? t('已应用','Applied') : entry.outcome?.status === 'failed' ? t('执行失败','Failed') :

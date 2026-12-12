@@ -45,6 +45,7 @@ for(const [page,source] of html){
     if(id)assert.ok(html.get(target)?.includes('id="'+id+'"'),'Missing link target '+url);
   }
   if(page.endsWith('index.html')){
+    assert.match(source, page.startsWith('en/') ? /without a Tape account/ : /无需注册 Tape 账号/);
     assert.equal(source.includes('href="'+release+'"'), process.env.TAPE_PUBLISHED_VERSION===version, 'Wrong download target for '+page);
     const security = source.match(/<section [^>]*id="security"[\s\S]*?<\/section>/)?.[0];
     assert.ok(security, 'Missing account security section on '+page);
@@ -55,6 +56,8 @@ for(const [page,source] of html){
     assert.match(security, page.startsWith('en/') ? /Revoke access/ : /撤销授权/);
   }
   if(page.endsWith('guide.html')){
+    assert.match(source, page.startsWith('en/') ? /Local account \(recommended\)/ : /本机账号（推荐）/);
+    assert.match(source, page.startsWith('en/') ? /Isolated Tape profile/ : /Tape 独立环境/);
     for (const id of chapters)assert.ok(ids.includes(id),'Missing section: '+id);
   }
   if(/(guide|index)\.html$/.test(page)){

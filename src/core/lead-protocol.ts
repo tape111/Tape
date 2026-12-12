@@ -267,7 +267,7 @@ export function buildLeadSynthesisPrompt(opts: {
   maxRounds: number;
   remainingDelegations: number;
   results: Array<{ subtask: LeadSubtask; truncatedText: string; finalFilePath?: string }>;
-  operationReceipts?: ReadonlyArray<Pick<ApprovalAuditEntry, 'jobId' | 'kind' | 'decision' | 'outcome'>>;
+  operationReceipts?: ReadonlyArray<Pick<ApprovalAuditEntry, 'jobId' | 'kind' | 'actor' | 'decision' | 'outcome'>>;
   canProposeEdits?: boolean;
 }): string {
   const canDelegateMore = opts.round < opts.maxRounds && opts.remainingDelegations > 0;
@@ -293,9 +293,10 @@ export function buildLeadSynthesisPrompt(opts: {
     ? ['This task is read-only. Delegate inspection or review only.'] : DELEGATION_EDIT_GUIDE));
 
   if (opts.results.some(({ subtask }) => subtask.status === 'canceled' && subtask.failureKind === 'approval_blocked')) {
-    parts.push('The user denied the write operations marked approval_blocked below. Tell the user which writes were canceled, and do not perform or re-delegate those writes.');
+    parts.push('The write operations marked approval_blocked were canceled. Report them without retrying or re-delegating them.');
   }
 
+  if (opts.operationReceipts?.length) parts.push('Only desktop/telegram actors indicate manual decisions. Other actors are automatic. Check status for execution, never infer it from permission.');
   opts.results.forEach(({ subtask, truncatedText, finalFilePath }, index) => {
     parts.push(`Subtask ${index + 1}: id ${subtask.id}, title ${subtask.title}.`);
     parts.push(
@@ -308,8 +309,8 @@ export function buildLeadSynthesisPrompt(opts: {
     if (evidence) parts.push('Current Tape tool evidence: '+JSON.stringify(evidence));
     if (subtask.error) parts.push(`Error: ${subtask.error}.`);
     const receipts = subtask.jobId ? opts.operationReceipts?.filter(({ jobId }) => jobId === subtask.jobId) : undefined;
-    if (receipts?.length) parts.push(`Current Tape execution receipts: ${JSON.stringify(receipts.map(({ kind, decision, outcome }) => ({
-      kind, decision, status: outcome?.status ?? 'unknown', exitCode: outcome?.exitCode, paths: outcome?.paths,
+    if (receipts?.length) parts.push(`Current Tape execution receipts: ${JSON.stringify(receipts.map(({ kind, decision, actor, outcome }) => ({
+      kind, decision, actor: actor?.channel ?? 'unknown', status: outcome?.status ?? 'unknown', exitCode: outcome?.exitCode, paths: outcome?.paths,
     })))}`);
     if (finalFilePath) parts.push(`Full output file: ${finalFilePath}.`);
     parts.push(`Output: ${truncateForPrompt(truncatedText || subtask.text || 'empty')}`);

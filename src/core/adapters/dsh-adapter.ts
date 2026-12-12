@@ -1,7 +1,7 @@
 import { shellDiagnostic } from '../shell-diagnostics';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { engineProfileEnv } from '../engine-profile';
+import { engineRuntimeEnv } from '../engine-profile';
 import type { DshEngineConfig, TokenUsage, ToolEventMeta } from '../../shared/types';
 import type { JobStore } from '../job-store';
 import { reportEngineRouting, type BaseJobPayload, type ReportedRouting, type RunnerState, type SpawnSpec } from '../runner';
@@ -122,7 +122,7 @@ export function buildDshSpawnSpec(config: DshEngineConfig, payload: DshJobPayloa
   const args: string[] = ['--expose-internals', config.cliPath, config.profile || 'headless'];
   args.push(...dshPatchArgs(config, dataDir, payload.model, usesDefaultAccount));
   args.push('--json');
-  const env = dataDir ? engineProfileEnv(dataDir, 'dsh') : buildDshEnv();
+  const env = dataDir ? engineRuntimeEnv(dataDir, 'dsh', config) : buildDshEnv();
   if (payload.permissionMode) {
     args.push('--permission-mode', payload.permissionMode);
     env.DSH_PERMISSION_MODE = payload.permissionMode;

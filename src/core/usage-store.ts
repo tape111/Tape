@@ -5,6 +5,7 @@ import { readJson, todayKey, writeJsonAtomic } from './fsjson';
 
 export interface DailyAgentUsage {
   calls: number;
+  unreportedCalls?: number;
   inputTokens: number;
   outputTokens: number;
   cachedInputTokens: number;
@@ -66,16 +67,21 @@ export class UsageStore {
     return result;
   }
 
-  recordCompletion(agent: AgentId, durationMs: number, usage?: TokenUsage): DailyAgentUsage {
+  private recordUsage(agent: AgentId, durationMs: number, usage?: TokenUsage): DailyAgentUsage {
     const entry = this.ensureToday(agent);
     entry.calls += 1;
     entry.durationMs += Math.max(0, durationMs);
-    if (usage) {
+    if (usage && (usage.inputTokens !== undefined || usage.outputTokens !== undefined)) {
       entry.inputTokens += usage.inputTokens ?? 0;
       entry.outputTokens += usage.outputTokens ?? 0;
       entry.cachedInputTokens += usage.cachedInputTokens ?? 0;
       entry.thinkingTokens += usage.thinkingTokens ?? 0;
-    }
+    } else entry.unreportedCalls = (entry.unreportedCalls ?? 0) + 1;
+    return entry;
+  }
+
+  recordCompletion(agent: AgentId, durationMs: number, usage?: TokenUsage): DailyAgentUsage {
+    const entry = this.recordUsage(agent, durationMs, usage);
     entry.lastError = undefined;
     entry.rateLimitUntil = undefined;
     entry.estimatedReset = undefined;
@@ -83,9 +89,8 @@ export class UsageStore {
     return { ...entry };
   }
 
-  recordError(agent: AgentId, error: string, rateLimited = false): DailyAgentUsage {
-    const entry = this.ensureToday(agent);
-    entry.calls += 1;
+  recordError(agent: AgentId, error: string, rateLimited = false, durationMs = 0, usage?: TokenUsage): DailyAgentUsage {
+    const entry = this.recordUsage(agent, durationMs, usage);
     entry.lastError = error.slice(0, 400);
     if (rateLimited) {
       entry.rateLimitHits += 1;

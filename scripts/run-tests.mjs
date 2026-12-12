@@ -32,6 +32,7 @@ const TEST_FILES = [
   'lossless-continuity.test.mjs',
   'wave3-git-diff.test.mjs',
   'settings-config.test.mjs',
+  'engine-connection.test.mjs',
   'wave4-tape-overhaul.test.mjs',
   'file-preview.test.mjs',
   'approval-system.test.mjs',

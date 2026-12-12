@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { DshEngineConfig } from '../../shared/types';
 import { dshPatchArgs, type DshJobPayload } from './dsh-adapter';
 import { startLocalBrowserSignIn } from '../engine-browser-sign-in';
-import { engineProfileEnv, engineProfilePath } from '../engine-profile';
+import { engineProfileEnv, engineProfilePath, engineRuntimeEnv } from '../engine-profile';
 import { redactText } from '../log';
 import { nativeImageBlocks, wireObject, wireText } from '../native-turn';
 import { readToolHint, type WorkspaceToolEndpoint } from '../workspace-tool';
@@ -56,7 +56,7 @@ export function buildDshNativeSpawnSpec(
   if (!existsSync(patchPath) || readFileSync(patchPath, 'utf8') !== contents) {
     writeFileSync(patchPath, contents, 'utf8');
   }
-  const env = engineProfileEnv(dataDir, 'dsh');
+  const env = engineRuntimeEnv(dataDir, 'dsh', config);
   if (input.workspaceTool) {
     env.TAPE_WORKSPACE_TOOL_URL = input.workspaceTool.url;
     env.TAPE_WORKSPACE_TOOL_AUTH = input.workspaceTool.headers.Authorization;
@@ -67,7 +67,7 @@ export function buildDshNativeSpawnSpec(
       '--host', '127.0.0.1', '--port', '0', '--no-open'],
     nativeTurn: (io) => {
       input.bindWorkspaceToolPause?.(io.waitingForApproval);
-      return dshNativeTurn(io, input, requiresAccount);
+      return dshNativeTurn(io, input, requiresAccount, config.connectionMode === 'local');
     },
   };
 }
@@ -75,6 +75,7 @@ export function buildDshNativeSpawnSpec(
 type DshRpc = (method: string, request?: Record<string, unknown>, rpcId?: string) => Promise<Record<string, unknown>>;
 export type DshAccountState = 'signed-out' | 'credential-stored' | 'unknown';
 export const DSH_SIGN_IN_REQUIRED = 'DeepSeek 尚未在 Tape 专用配置中登录。请到「设置 → 引擎与模型」完成登录。';
+export const DSH_LOCAL_SIGN_IN_REQUIRED = '请在本机 DeepSeek Harness 登录，或在「引擎与账户」切换至 Tape 独立账号。';
 
 function dshHostUrl(line: string): URL | undefined {
   const address = line.match(/http:\/\/127\.0\.0\.1:\d+\/\?token=[^\s"'<>]+/)?.[0];
@@ -116,7 +117,7 @@ async function connectDshHost(url: URL, signal: AbortSignal): Promise<DshRpc> {
     const packet = wireObject(await response.json());
     const result = wireObject(packet.result);
     if (packet.rpcId !== rpcId || result.ok !== true) {
-      throw new Error(wireText(wireObject(result.error).message) || 'DeepSeek Host 拒绝了 ' + method);
+      throw new Error(dshFailureDetail(result.error) || 'DeepSeek Host 拒绝了 ' + method);
     }
     return wireObject(result.value);
   };
@@ -176,7 +177,33 @@ function blocksText(content: unknown, type: string): string {
     .map((block) => wireText(block.text)).filter(Boolean).join('\n');
 }
 
-export function dshNativeTurn(io: NativeTurnIO, input: DshNativeInput, requiresAccount = false): NativeTurnConnection {
+// Accept provider and Host error envelopes, never echo the whole HTTP response or request.
+export function dshFailureDetail(value: unknown): string {
+  const details = new Set<string>();
+  const visit = (raw: unknown, depth: number) => {
+    if (depth > 6 || details.size >= 6) return;
+    if (typeof raw === 'string') {
+      const text = raw.trim();
+      if (text.startsWith('{') && text.length < 16000) {
+        try { visit(JSON.parse(text), depth + 1); } catch { /* omit raw payload */ }
+        return;
+      }
+      if (text && !/^(?:error|failed)$/i.test(text)) details.add(redactText(text)
+        .replace(/https?:\/\/[^\s]+/gi, '[URL]').replace(/(Bearer\s+)\S+/gi, '$1[redacted]').slice(0, 800));
+      return;
+    }
+    const obj = wireObject(raw);
+    const code = String(obj.code ?? obj.statusCode ?? obj.status ?? '');
+    for (const key of ['error','cause','message','detail','details','data','response']) {
+      if (obj[key] != null && !(typeof obj[key] === 'string' && (key === 'data' || key === 'response'))) visit(obj[key], depth + 1);
+    }
+    if (/^[A-Z0-9][A-Z0-9_-]{1,79}$/.test(code)) details.add('(' + code + ')');
+  };
+  visit(value, 0);
+  return [...details].join(' ').slice(0, 1000);
+}
+
+export function dshNativeTurn(io: NativeTurnIO, input: DshNativeInput, requiresAccount = false, local = false): NativeTurnConnection {
   const lifetime = new AbortController();
   const guidance = new Map<string, GuidanceWait>();
   const toolNames = new Map<string, string>();
@@ -268,12 +295,12 @@ export function dshNativeTurn(io: NativeTurnIO, input: DshNativeInput, requiresA
       setReady(false);
       const reason = wireObject(data.reason);
       const error = wireObject(reason.error);
-      const message = redactText(wireText(error.message) || wireText(reason.message)).trim().slice(0, 1000);
+      const message = dshFailureDetail(reason) || dshFailureDetail(data.error) || dshFailureDetail(data.message);
       const code = wireText(error.code);
       failure = reason.kind === 'completed' ? undefined : [
-        code === 'ACCOUNT_SIGN_IN_REQUIRED' ? 'DeepSeek 拒绝账户认证。请核对 Tape 专用登录和当前请求目标。' : '',
-        message || 'DeepSeek 轮次停止：' + wireText(reason.kind),
-        /^[A-Z][A-Z0-9_]{1,80}$/.test(code) ? `(${code})` : '',
+        code === 'ACCOUNT_SIGN_IN_REQUIRED' ? (local ? 'DeepSeek 拒绝账户认证。请核对本机登录和当前请求目标。'
+          : 'DeepSeek 拒绝账户认证。请核对 Tape 专用登录和当前请求目标。') : '',
+        message || 'DeepSeek 轮次停止：' + (wireText(reason.kind) || 'error') + '（上游未返回错误详情）',
       ].filter(Boolean).join(' ');
       done = true;
       await Promise.all([...guidance.keys()].map((id) => settleAtTurnEnd(id)));
@@ -289,7 +316,7 @@ export function dshNativeTurn(io: NativeTurnIO, input: DshNativeInput, requiresA
       throw new Error('DeepSeek Host 未确认 Tape 的只读权限配置');
     }
     if (requiresAccount && await readDshAccountState(call).catch(() => 'unknown') === 'signed-out') {
-      throw new Error(DSH_SIGN_IN_REQUIRED + ' (ACCOUNT_SIGN_IN_REQUIRED)');
+      throw new Error((local ? DSH_LOCAL_SIGN_IN_REQUIRED : DSH_SIGN_IN_REQUIRED) + ' (ACCOUNT_SIGN_IN_REQUIRED)');
     }
     sessionId = input.engineSessionId || wireText((await call('session/create', { cwd: input.cwd })).sessionId);
     if (!sessionId) throw new Error('DeepSeek 未返回会话标识');

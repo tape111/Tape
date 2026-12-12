@@ -111,6 +111,15 @@ function findLocalCodex(): string {
   for (const fb of fallbacks) {
     if (existsSync(fb)) return fb;
   }
+  // A packaged host may redirect LOCALAPPDATA and lack Get-AppxPackage.
+  // Accept only the existing Store resource directory with the known publisher.
+  if (process.platform === 'win32') {
+    for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+      if (!isAbsolute(dir)) continue;
+      const candidate = join(dir, 'codex.exe');
+      if (isStoreCodex(candidate) && existsSync(candidate)) return candidate;
+    }
+  }
   return '';
 }
 
@@ -118,6 +127,7 @@ export function findAgyExe(): string {
   const localAppData = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local');
   const candidates = [
     join(localAppData, 'agy', 'bin', 'agy.exe'),
+    join(homedir(), 'AppData', 'Local', 'agy', 'bin', 'agy.exe'),
     join(homedir(), '.local', 'bin', 'agy.exe'),
   ];
   for (const c of candidates) {
