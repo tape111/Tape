@@ -19,6 +19,8 @@ Quit Tape from the system tray before uninstalling. In **Windows Settings → Ap
 
 ## Connect an engine
 
+**Supported** · Codex, Antigravity, DeepSeek Harness and OpenCode. **Verification pending** · Claude Code appears as Claude Agent in Tape. The table below covers local accounts, isolated profiles and version requirements.
+
 **How do I skip a second sign-in?** For example, check that Codex CLI works under the same Windows user. A browser session alone may leave the CLI signed out.
 
 1. Open **Settings → Engines & accounts**, select Codex and enable it.
@@ -41,7 +43,7 @@ Quit Tape from the system tray before uninstalling. In **Windows Settings → Ap
 | Antigravity | Uses a separate process per session and a Tape directory. It can reuse system keyring sign-in. File-only authentication may need reauthorization. | Sign in through Tape. Paste any authorization code into its authorization window. Both modes require CLI 1.5.16 or a later 1.x release. |
 | DeepSeek Harness | Stock desktop DSH reuses login and saves sessions in Tape. Custom CLIs and patches control their own storage. | Use the Tape sign-in page and a separate `DSH_HOME`. Both modes need the app and its bundled CLI. |
 | OpenCode | Shares the provider database. ACP session deletion is required. Only the new session is removed on completion. It may be visible during a run and remain after Stop, timeout, shutdown or a crash. Use an isolated profile for sensitive projects. | Connect a provider in Tape with its own database. Both modes require OpenCode 2.4 or a later 2.x release. Verify the model after checking ACP. |
-| Claude Agent · Verification pending | Uses Claude Code sign-in with session persistence and auto memory off. Tape omits `ANTHROPIC_API_KEY`. | Uses `ANTHROPIC_API_KEY` and a separate profile. Both modes need 2.1.286 or a later 2.x release. Real-account inference and approvals remain unverified. |
+| Claude Code (Claude Agent) · Verification pending | Uses Claude Code sign-in with session persistence and auto memory off. Tape omits `ANTHROPIC_API_KEY`. | Uses `ANTHROPIC_API_KEY` and a separate profile. Both modes need 2.1.286 or a later 2.x release. Real-account inference and approvals remain unverified. |
 
 Finish running tasks, approvals and sign-in before switching. Saving detaches old threads for that engine and preserves other engines’ threads. Tape keeps conversations and imported copies. Continuing a chat may send earlier context to the new account. For sensitive work or a change of account inside the client, start a new chat and check project memory and attachments.
 

@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <strong>Work with multiple AI coding assistants in one project.</strong><br>
-  Already signed in to your local client? <strong>No Tape account or second sign-in needed.</strong><br>
-  <a href="docs/guide.en.md#connect-an-engine">Use a local account or choose an isolated profile per engine</a>
+  <strong>Work with several coding agents in one Windows workspace.</strong><br>
+  Trace code in Chat, compare designs in Meeting and delegate tasks in Lead. Follow each task from its first reply to the diff and test results.<br>
+  <strong>No Tape account required.</strong> Use an existing local sign-in or choose a separate profile for each engine.
 </p>
 
 <p align="center">
@@ -15,11 +15,13 @@
 
 <p align="center">
   <a href="https://github.com/tape111/Tape/releases/tag/v1.2.1">v1.2.1 · x64</a> &nbsp;·&nbsp;
+  <a href="#engine-support">Engines</a> &nbsp;·&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="docs/guide.en.md">Guide</a> &nbsp;·&nbsp;
   <a href="README.md" lang="zh-CN">中文</a>
 </p>
 
-> **Staying in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) adds Lead, Council and Meeting tracks in your current chat. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md) · Private access required.
+> **Prefer to stay in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) brings parallel reviews, two-round Council and relay meetings into the current chat without installing the desktop app. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md) · Each private repository requires access.
 
 <p align="center"><sub>Sample project · Select a mode, then click its image for the full size</sub></p>
 
@@ -40,49 +42,48 @@
 
 <p align="center"><a href="assets/readme/modes-en.webp">View the animated walkthrough</a></p>
 
-## Three ways to work
+## Engine support
 
-Imagine changing the settings format without losing anyone’s preferences. Trace the existing loader, ask several models to weigh the options, then hand the decision to a lead agent. You can also use each mode on its own.
+| Engine | Status | Setup notes |
+| --- | --- | --- |
+| Codex | **Supported** | Resume the main thread or use temporary threads for every turn. |
+| Antigravity | **Supported** | Select a model and reasoning effort, then check quota by model group. |
+| DeepSeek Harness | **Supported** | Reuse the official desktop client’s sign-in. Tape stores its sessions separately. |
+| OpenCode | **Supported** | Use configured providers with OpenCode 2.x from 2.4 onward and ACP session deletion. |
+| Claude Code | **Verification pending** | Listed as Claude Agent. Live inference, approvals and history import still need verification. |
 
-### Chat · Trace a bug
-
-> Which branch runs at startup if the settings file lacks a version number?
-
-Pick one engine and follow the file references. Ask for a change in the same conversation, then inspect the diff and test output.
-
-### Meeting · Compare approaches
-
-> Should we migrate on startup or on first save? What happens if a write is interrupted?
-
-Collect independent answers, then use `@` to question a participant. Meetings are read-only. Send the minutes to a Lead draft and check the scope before you start.
-
-### Lead · Delegate and verify
-
-> Split compatibility, edge cases, tests and rollback into separate tasks. Cross-review once the build passes.
-
-The lead schedules tasks by dependency. Workers can use the lead’s engine or another one. Save model and reasoning choices for this conversation or override them for a single run. Inspect the evidence on each track and retry a failed task on its own.
+[Compare versions and connection options](docs/guide.en.md#connect-an-engine). Providers determine model access, quotas and pricing.
 
 ## Get started
 
-1. **Install Tape and pick a project.** Choose the [Windows x64 installer](https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-setup.exe) or extract the entire [portable ZIP](https://github.com/tape111/Tape/releases/download/v1.2.1/Tape-1.2.1-win-x64-portable.zip) and run `Tape.exe`. Both editions use the same local profile by default.
-2. **Use your existing sign-in.** Detect and enable one engine in setup. Fresh installs default to your local account. You can skip history import. To switch after an upgrade, go to **Settings → Engines & accounts → Connection mode**, select **Local account (recommended)**, save and click **Check connection**.
-3. **Start with a read-only request in Chat.** Check the workspace in the header, keep **Ask when needed** and try the prompt below.
+1. **Open a project.** Run the Windows x64 installer above or extract the entire portable ZIP and open `Tape.exe`. Both editions use the same local profile by default.
+2. **Connect one engine.** New installations default to your local account. Detect and enable a client you already use. You can skip history import. After an upgrade, change the connection under **Settings → Engines & accounts → Connection mode**.
+3. **Try a read-only request in Chat.** Confirm the workspace in the header, keep **Ask when needed** and send this request.
 
-> Find this project’s entry point and test command. Give me file paths and evidence. Leave files unchanged and do not run commands yet.
-
-Tape connects to **Codex, Antigravity, DeepSeek Harness (DSH) and OpenCode**. **Claude Agent is integrated, with real-account verification still pending for inference, approvals and history import.** Models, quotas and fees depend on your provider and account. [Connection requirements](docs/guide.en.md#connect-an-engine)
+> Find the project’s entry point and test command. Show the file paths and the evidence for each. Leave files unchanged and do not run commands yet.
 
 The Windows installer is unsigned. [SHA-256 checksums](https://github.com/tape111/Tape/releases/download/v1.2.1/SHA256SUMS.txt) · [Installation and removal](docs/UNINSTALL.txt)
 
+## From a question to a change
+
+Suppose you need to change the settings format without losing anyone’s preferences. Use one mode on its own or send the meeting minutes to a Lead draft.
+
+| Mode | Try asking | What to check |
+| --- | --- | --- |
+| Chat | Which branch runs at startup if the settings file has no version number? | Follow file references to verify the loader’s behavior. |
+| Meeting | Should we migrate on startup or on first save? What happens if a write is interrupted? | Gather independent opinions and follow up on disagreements. Meetings are read-only. |
+| Lead | Split compatibility, rollback and tests into separate tasks. Cross-review once the build passes. | The lead schedules dependencies. Inspect diffs and test results on each track and retry failed tasks individually. |
+
+[Tracks and retries](docs/guide.en.md#tracks-and-retries) · [Permissions and approvals](docs/guide.en.md#permissions-and-approvals)
+
 ## Accounts and project data
 
-**You can use Tape without signing in.** Open a project and read local chats without a Tape account.
+**Open a project and read local conversations without signing in.** Tape can reuse a local client’s authorization for online models. If the client needs access, follow the provider’s sign-in or API key setup.
 
-For model requests, you can use an existing client authorization. If Codex CLI already works, for example, choose **Local account (recommended)** to continue without signing in again or copying keys. If you need access to an online model, your provider may require a sign-in or an API key. [Connection steps](docs/guide.en.md#connect-an-engine)
-
-- **Local storage.** With a local Codex account, choose [Resume main thread or Temporary only](docs/guide.en.md#connect-an-engine). A resumed thread can appear in Codex history. Temporary threads rely on limited context from Tape. Settings, caches and quota may still be shared. Choose an isolated Tape profile to keep them separate. `%APPDATA%\Tape` can contain sign-in tokens and conversations. Keep it private. Uninstalling preserves this data and your workspaces. [Data and privacy](docs/privacy.md#data-and-privacy)
-- **Online requests.** Prompts, attachments, code snippets and tool output may reach participating providers. Read-only mode still sends context. Check which engines are involved before a meeting, delegation or AI review.
-- **Approvals.** Start with **Ask when needed**. Some workspace operations can run automatically. When a request appears, check the proposed files, command and working directory. [Permissions and approvals](docs/guide.en.md#permissions-and-approvals)
+- **Choose how to keep history.** A resumed Codex thread can appear in native history. Temporary threads use limited context from Tape. You can also choose an [isolated Tape profile](docs/guide.en.md#connect-an-engine) per engine.
+- **Check who participates.** Providers may receive prompts, code, attachments and tool output even during read-only tasks. Review the engines involved before meetings, delegation or AI review.
+- **Protect local data.** `%APPDATA%\Tape` can contain tokens and conversations. Uninstalling keeps these files. Keep this directory private. [Data and privacy](docs/privacy.md#data-and-privacy)
+- **Review approvals.** Some workspace operations run automatically. When a request appears, check the files, command and working directory.
 
 <details>
 <summary><strong>Run from source, test and preview the site</strong></summary>
