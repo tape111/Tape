@@ -2,7 +2,7 @@
 
 Tape 1.2.1 for Windows x64. **You can use Tape without signing in.** Close the setup guide to choose a project and read local chats. Connect an engine when you want to use a model.
 
-> **Staying in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) adds Lead, Council and Meeting tracks in your current chat. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md) · Private access required.
+> **Staying in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) adds Lead, Council and Meeting tracks in your current chat. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md)
 
 ## First launch
 
@@ -183,13 +183,13 @@ Use **Settings → Appearance & notifications** for chat text size, compact layo
 
 ## Updates and rollback
 
-**Private releases only.** Use a GitHub account with repository access to download updates from the Tape Releases tab. Verify the SHA-256 checksum before installing. The built-in anonymous check may report an unavailable manifest.
+Download the installer or portable ZIP from **Releases** in the Tape GitHub repository without signing in to GitHub. Verify the SHA-256 checksum before installing.
 
 Open **Settings → Diagnostics & data → Updates & feedback** for Tape itself. Engine client updates and model refresh are separate.
 
 1. Choose **Check for updates**. Without an accessible release you may see an unavailable manifest.
 2. Installed builds offer **Download and verify**. Both a recovery installer for the current version and the new installer must be available. Daily idle checks and downloads are opt-in.
-3. Save work and finish tasks, approvals and terminals before confirming **Install update**. Tape checks the manifest signature and file hash. The private installer has no Windows publisher signature.
+3. Save work and finish tasks, approvals and terminals before confirming **Install update**. Tape checks the manifest signature and file hash. The installer has no Windows publisher signature.
 4. A verified previous installer enables rollback. This changes the app version only. Back up conversations and projects separately. For portable builds extract to a new folder.
 
 ## Troubleshooting

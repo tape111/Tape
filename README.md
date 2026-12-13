@@ -21,7 +21,7 @@
   <a href="README.en.md" lang="en">English</a>
 </p>
 
-> **想直接在 Codex 里协作？** [Tape Plugin](https://github.com/tape111/Tape-Plugin) 在当前对话里提供并行分工、两轮议会和接力会议，无需安装桌面版。[插件手册](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.md) · 两个项目均需相应的 GitHub 访问权限。
+> **想直接在 Codex 里协作？** [Tape Plugin](https://github.com/tape111/Tape-Plugin) 在当前对话里提供并行分工、两轮议会和接力会议，无需安装桌面版。[插件手册](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.md)
 
 <p align="center"><sub>实机示例 · 点击模式切换，点击图片查看原图</sub></p>
 

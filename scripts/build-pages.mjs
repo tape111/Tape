@@ -65,7 +65,7 @@ ${body}
     <figcaption><span>${item.name} · ${t.shot}</span><a data-image href="${src}">${icon(Expand)} ${t.expand}</a></figcaption></figure>`;
   };
   const copy = `<button data-copy aria-live="polite">${icon(Copy)}<span>${t.copy}</span></button>`;
-  const companion = `<a class="companion" href="https://github.com/tape111/Tape-Plugin">${en?'Use Tape Plugin in Codex · Private':'在 Codex 中使用 Tape Plugin · 私有'} ${icon(ArrowUpRight)}</a>`;
+  const companion = `<a class="companion" href="https://github.com/tape111/Tape-Plugin">${en?'Use Tape Plugin in Codex':'在 Codex 中使用 Tape Plugin'} ${icon(ArrowUpRight)}</a>`;
   const cta = live?repo+'/releases/download/v'+version+'/Tape-'+version+'-win-x64-setup.exe':'./guide.html#start';
   await render('index','Tape · '+t.title.join(' '),`<main id="main">
   <section class="wrap hero">

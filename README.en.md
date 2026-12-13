@@ -21,7 +21,7 @@
   <a href="README.md" lang="zh-CN">中文</a>
 </p>
 
-> **Prefer to stay in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) brings parallel reviews, two-round Council and relay meetings into the current chat without installing the desktop app. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md) · Each private repository requires access.
+> **Prefer to stay in Codex?** [Tape Plugin](https://github.com/tape111/Tape-Plugin) brings parallel reviews, two-round Council and relay meetings into the current chat without installing the desktop app. [Plugin guide](https://github.com/tape111/Tape-Plugin/blob/main/docs/guide.en.md)
 
 <p align="center"><sub>Sample project · Select a mode, then click its image for the full size</sub></p>
 
