@@ -47,12 +47,12 @@
 | Engine | Status | Setup notes |
 | --- | --- | --- |
 | Codex | **Supported** | Resume the main thread or use temporary threads for every turn. |
-| Antigravity | **Supported** | Select a model and reasoning effort, then check quota by model group. |
+| Antigravity | **Supported** | Choose a model from the local client for Direct, Meeting or Lead. |
 | DeepSeek Harness | **Supported** | Reuse the official desktop client’s sign-in. Tape stores its sessions separately. |
 | OpenCode | **Supported** | Use configured providers with OpenCode 2.x from 2.4 onward and ACP session deletion. |
-| Claude Code | **Verification pending** | Listed as Claude Agent. Live inference, approvals and history import still need verification. |
+| Claude Code | **Verification pending** | Listed as Claude Agent. The full workflow still needs verification. |
 
-[Compare versions and connection options](docs/guide.en.md#connect-an-engine). Providers determine model access, quotas and pricing.
+[Compare versions and connection options](docs/guide.en.md#connect-an-engine). Providers determine model access and pricing.
 
 ## Get started
 
